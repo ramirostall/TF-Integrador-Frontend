@@ -1,13 +1,17 @@
 import { http, HttpResponse } from 'msw'
+import type { TipoEspacio } from '../../types/espacio'
 import {
     agendasFixture,
     autorizacionesFixture,
-    estudiosFixture,
     asignacionesEspacioFixture,
-    horariosLibresFixture,
+    calculoPagoProfesionalFixture,
     espaciosFixture,
+    estudiosFixture,
+    horariosLibresFixture,
     pacientesFixture,
+    pagosProfesionalFixture,
     profesionalesFixture,
+    tarifasProfesionalFixture,
     turnosFixture,
     usuariosFixture,
 } from './fixtures'
@@ -236,7 +240,6 @@ export const handlers = [
         return HttpResponse.json({ ...base, activo: true })
     }),
 
-    // /ocupacion va antes de /:id para que "ocupacion" no se interprete como id.
     http.get('*/espacios/ocupacion', () => HttpResponse.json({ data: [] })),
     http.get('*/espacios', ({ request }) => {
         const url = new URL(request.url)
@@ -377,6 +380,180 @@ export const handlers = [
         () => new HttpResponse(null, { status: 204 }),
     ),
 
+    http.get('*/tarifas-profesional', ({ request }) => {
+        const url = new URL(request.url)
+        const alcance = url.searchParams.get('alcance')
+        const especialidad = url.searchParams.get('especialidad')
+        const profesionalId = url.searchParams.get('profesionalId')
+        const tipoEspacio = url.searchParams.get('tipoEspacio')
+        const vigente = url.searchParams.get('vigente')
+
+        let resultado = [...tarifasProfesionalFixture]
+
+        if (alcance) {
+            resultado = resultado.filter((t) => t.alcance === alcance)
+        }
+        if (especialidad) {
+            resultado = resultado.filter((t) => t.especialidad === especialidad)
+        }
+        if (profesionalId) {
+            resultado = resultado.filter(
+                (t) => t.profesionalId === Number(profesionalId),
+            )
+        }
+        if (tipoEspacio) {
+            resultado = resultado.filter((t) => t.tipoEspacio === tipoEspacio)
+        }
+        if (vigente !== null) {
+            resultado = resultado.filter((t) =>
+                vigente === 'true'
+                    ? t.fechaHasta === null
+                    : t.fechaHasta !== null,
+            )
+        }
+
+        return HttpResponse.json(resultado)
+    }),
+    http.get('*/tarifas-profesional/:id', ({ params }) => {
+        const id = Number(params.id)
+        const tarifa = tarifasProfesionalFixture.find((t) => t.id === id)
+        return tarifa
+            ? HttpResponse.json(tarifa)
+            : HttpResponse.json(
+                  { mensaje: 'Tarifa de profesional no encontrada' },
+                  { status: 404 },
+              )
+    }),
+    http.post('*/tarifas-profesional', async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>
+        return HttpResponse.json(
+            {
+                id: 99,
+                createdAt: '2026-01-03T00:00:00Z',
+                updatedAt: '2026-01-03T00:00:00Z',
+                profesional: null,
+                especialidad: null,
+                profesionalId: null,
+                fechaHasta: null,
+                ...body,
+            },
+            { status: 201 },
+        )
+    }),
+    http.put('*/tarifas-profesional/:id', async ({ params, request }) => {
+        const id = Number(params.id)
+        const body = (await request.json()) as Record<string, unknown>
+        const base =
+            tarifasProfesionalFixture.find((t) => t.id === id) ??
+            tarifasProfesionalFixture[0]
+        return HttpResponse.json({ ...base, ...body, id })
+    }),
+
+    http.get('*/pagos-profesional/calculo', ({ request }) => {
+        const url = new URL(request.url)
+        const profesionalId = Number(url.searchParams.get('profesionalId'))
+        const periodo = url.searchParams.get('periodo') ?? '2026-03'
+        const tipoEspacio = url.searchParams.get('tipoEspacio')
+
+        const items = calculoPagoProfesionalFixture.items
+
+        const sinAsignaciones = (tipo: string) => ({
+            tipoEspacio: tipo as TipoEspacio,
+            horasCalculadas: '0.00',
+            montoCalculado: '0.00',
+            tarifaAplicada: null,
+            tarifasAplicadas: [],
+            detalle: [],
+            observaciones: [],
+        })
+
+        const buscar = (tipo: string) =>
+            items.find((item) => item.tipoEspacio === tipo) ??
+            sinAsignaciones(tipo)
+
+        return HttpResponse.json({
+            profesionalId: profesionalId || 1,
+            periodo,
+            items: tipoEspacio
+                ? [buscar(tipoEspacio)]
+                : ['GIMNASIO', 'CONSULTORIO'].map(buscar),
+        })
+    }),
+    http.get('*/pagos-profesional', ({ request }) => {
+        const url = new URL(request.url)
+        const profesionalId = url.searchParams.get('profesionalId')
+        const periodo = url.searchParams.get('periodo')
+        const tipoEspacio = url.searchParams.get('tipoEspacio')
+
+        let resultado = [...pagosProfesionalFixture]
+
+        if (profesionalId) {
+            resultado = resultado.filter(
+                (p) => p.profesionalId === Number(profesionalId),
+            )
+        }
+        if (periodo) {
+            resultado = resultado.filter((p) => p.periodo === periodo)
+        }
+        if (tipoEspacio) {
+            resultado = resultado.filter((p) => p.tipoEspacio === tipoEspacio)
+        }
+
+        return HttpResponse.json(resultado)
+    }),
+    http.get('*/pagos-profesional/:id', ({ params }) => {
+        const id = Number(params.id)
+        const pago = pagosProfesionalFixture.find((p) => p.id === id)
+        return pago
+            ? HttpResponse.json(pago)
+            : HttpResponse.json(
+                  { mensaje: 'Pago no encontrado' },
+                  { status: 404 },
+              )
+    }),
+    http.post('*/pagos-profesional', async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>
+        return HttpResponse.json(
+            {
+                id: 99,
+                estado: 'PAGADO',
+                confirmadoPorUsuarioId: 1,
+                createdAt: '2026-03-31T00:00:00Z',
+                updatedAt: '2026-03-31T00:00:00Z',
+                profesional: {
+                    id: 1,
+                    nombre: 'Ana',
+                    apellido: 'Lopez',
+                    especialidad: 'Kinesiologia',
+                    matricula: 'MP-1234',
+                },
+                confirmadoPor: { id: 1, email: 'admin@test.com' },
+                comentario: null,
+                ...body,
+            },
+            { status: 201 },
+        )
+    }),
+    http.put('*/pagos-profesional/:id', async ({ params, request }) => {
+        const id = Number(params.id)
+        const body = (await request.json()) as Record<string, unknown>
+        const base =
+            pagosProfesionalFixture.find((p) => p.id === id) ??
+            pagosProfesionalFixture[0]
+        return HttpResponse.json({ ...base, ...body, id })
+    }),
+    http.post('*/pagos-profesional/:id/recalcular', ({ params }) => {
+        const id = Number(params.id)
+        const base =
+            pagosProfesionalFixture.find((p) => p.id === id) ??
+            pagosProfesionalFixture[0]
+        return HttpResponse.json({
+            ...base,
+            horasCalculadas: '22.00',
+            montoCalculado: '44000.00',
+        })
+    }),
+
     http.get('*/profesionales', () => HttpResponse.json(profesionalesFixture)),
     http.get('*/profesionales/:id', ({ params }) => {
         const id = Number(params.id)
@@ -401,7 +578,6 @@ export const handlers = [
         return HttpResponse.json({ ...base, ...body, id })
     }),
 
-    // Va antes de /turnos/:id para que "horarios-libres" no se tome como id.
     http.get('*/turnos/horarios-libres', () =>
         HttpResponse.json(horariosLibresFixture),
     ),

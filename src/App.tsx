@@ -29,6 +29,12 @@ import { DetalleEspacioPage } from './pages/espacios/DetalleEspacioPage'
 import { AsignacionesEspacioPage } from './pages/asignaciones-espacio/AsignacionesEspacioPage'
 import { CrearAsignacionEspacioPage } from './pages/asignaciones-espacio/CrearAsignacionEspacioPage'
 import { DetalleAsignacionEspacioPage } from './pages/asignaciones-espacio/DetalleAsignacionEspacioPage'
+import { TarifasProfesionalPage } from './pages/tarifas-profesional/TarifasProfesionalPage'
+import { CrearTarifaProfesionalPage } from './pages/tarifas-profesional/CrearTarifaProfesionalPage'
+import { DetalleTarifaProfesionalPage } from './pages/tarifas-profesional/DetalleTarifaProfesionalPage'
+import { PagosProfesionalPage } from './pages/pagos-profesional/PagosProfesionalPage'
+import { CalculoPagoProfesionalPage } from './pages/pagos-profesional/CalculoPagoProfesionalPage'
+import { DetallePagoProfesionalPage } from './pages/pagos-profesional/DetallePagoProfesionalPage'
 import { TurnosPage } from './pages/turnos/TurnosPage'
 import { CrearTurnoPage } from './pages/turnos/CrearTurnoPage'
 import { DetalleTurnoPage } from './pages/turnos/DetalleTurnoPage'
@@ -262,6 +268,60 @@ function App() {
                         element={
                             <RutaPorRol roles={['ADMIN', 'PROFESIONAL']}>
                                 <DetalleAsignacionEspacioPage />
+                            </RutaPorRol>
+                        }
+                    />
+
+                    <Route
+                        path="tarifas-profesional"
+                        element={
+                            <RutaPorRol roles={['ADMIN', 'PROFESIONAL']}>
+                                <TarifasProfesionalPage />
+                            </RutaPorRol>
+                        }
+                    />
+
+                    <Route
+                        path="tarifas-profesional/nuevo"
+                        element={
+                            <RutaPorRol roles={['ADMIN']}>
+                                <CrearTarifaProfesionalPage />
+                            </RutaPorRol>
+                        }
+                    />
+
+                    <Route
+                        path="tarifas-profesional/:id"
+                        element={
+                            <RutaPorRol roles={['ADMIN', 'PROFESIONAL']}>
+                                <DetalleTarifaProfesionalPage />
+                            </RutaPorRol>
+                        }
+                    />
+
+                    <Route
+                        path="pagos-profesional"
+                        element={
+                            <RutaPorRol roles={['ADMIN', 'PROFESIONAL']}>
+                                <PagosProfesionalPage />
+                            </RutaPorRol>
+                        }
+                    />
+
+                    <Route
+                        path="pagos-profesional/calculo"
+                        element={
+                            <RutaPorRol roles={['ADMIN', 'PROFESIONAL']}>
+                                <CalculoPagoProfesionalPage />
+                            </RutaPorRol>
+                        }
+                    />
+
+                    <Route
+                        path="pagos-profesional/:id"
+                        element={
+                            <RutaPorRol roles={['ADMIN', 'PROFESIONAL']}>
+                                <DetallePagoProfesionalPage />
                             </RutaPorRol>
                         }
                     />

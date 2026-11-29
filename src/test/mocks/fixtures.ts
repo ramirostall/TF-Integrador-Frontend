@@ -2,11 +2,15 @@ import type { Agenda } from '../../types/agenda'
 import type { Paciente } from '../../types/paciente'
 import type { Espacio } from '../../types/espacio'
 import type { AsignacionEspacio } from '../../types/asignacionEspacio'
+import type { TarifaProfesional } from '../../types/tarifaProfesional'
+import type {
+    PagoProfesional,
+    ResultadoCalculoPagoProfesional,
+} from '../../types/pagoProfesional'
 import type { Profesional } from '../../types/profesional'
 import type { HorarioLibre, Turno } from '../../types/turno'
 import type { Usuario } from '../../types/usuario'
-import type { AutorizacionEstudio } from '../../types/estudio'
-import type { Estudio } from '../../types/estudio'
+import type { AutorizacionEstudio, Estudio } from '../../types/estudio'
 
 export const usuariosFixture: Usuario[] = [
     { id: 1, email: 'admin@test.com', rol: 'ADMIN', activo: true },
@@ -122,6 +126,197 @@ export const asignacionesEspacioFixture: AsignacionEspacio[] = [
         },
     },
 ]
+
+export const tarifasProfesionalFixture: TarifaProfesional[] = [
+    {
+        id: 1,
+        alcance: 'ESPECIALIDAD',
+        especialidad: 'Kinesiologia',
+        profesionalId: null,
+        tipoEspacio: 'GIMNASIO',
+        precioPorHora: '2000.00',
+        fechaDesde: '2026-01-01',
+        fechaHasta: null,
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+        profesional: null,
+    },
+    {
+        id: 2,
+        alcance: 'PROFESIONAL',
+        especialidad: null,
+        profesionalId: 1,
+        tipoEspacio: 'CONSULTORIO',
+        precioPorHora: '1500.00',
+        fechaDesde: '2026-01-01',
+        fechaHasta: null,
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+        profesional: {
+            id: 1,
+            nombre: 'Ana',
+            apellido: 'Lopez',
+            especialidad: 'Kinesiologia',
+            matricula: 'MP-1234',
+        },
+    },
+    {
+        id: 3,
+        alcance: 'ESPECIALIDAD',
+        especialidad: 'Kinesiologia',
+        profesionalId: null,
+        tipoEspacio: 'CONSULTORIO',
+        precioPorHora: '1200.00',
+        fechaDesde: '2025-01-01',
+        fechaHasta: '2025-12-31',
+        createdAt: '2025-01-01T00:00:00Z',
+        updatedAt: '2025-01-01T00:00:00Z',
+        profesional: null,
+    },
+]
+
+export const pagosProfesionalFixture: PagoProfesional[] = [
+    {
+        id: 1,
+        profesionalId: 1,
+        periodo: '2026-03',
+        tipoEspacio: 'GIMNASIO',
+        horasCalculadas: '20.00',
+        montoCalculado: '40000.00',
+        montoConfirmado: '36000.00',
+        comentario: 'Desconté 2h por enfermedad 12/03',
+        estado: 'PAGADO',
+        fechaPago: '2026-03-31',
+        confirmadoPorUsuarioId: 1,
+        createdAt: '2026-03-31T00:00:00Z',
+        updatedAt: '2026-03-31T00:00:00Z',
+        profesional: {
+            id: 1,
+            nombre: 'Ana',
+            apellido: 'Lopez',
+            especialidad: 'Kinesiologia',
+            matricula: 'MP-1234',
+        },
+        confirmadoPor: { id: 1, email: 'admin@test.com' },
+    },
+    {
+        id: 2,
+        profesionalId: 1,
+        periodo: '2026-03',
+        tipoEspacio: 'CONSULTORIO',
+        horasCalculadas: '10.00',
+        montoCalculado: '15000.00',
+        montoConfirmado: '15000.00',
+        comentario: null,
+        estado: 'PAGADO',
+        fechaPago: '2026-03-31',
+        confirmadoPorUsuarioId: 1,
+        createdAt: '2026-03-31T00:00:00Z',
+        updatedAt: '2026-03-31T00:00:00Z',
+        profesional: {
+            id: 1,
+            nombre: 'Ana',
+            apellido: 'Lopez',
+            especialidad: 'Kinesiologia',
+            matricula: 'MP-1234',
+        },
+        confirmadoPor: { id: 1, email: 'admin@test.com' },
+    },
+]
+
+export const calculoPagoProfesionalFixture: ResultadoCalculoPagoProfesional = {
+    profesionalId: 1,
+    periodo: '2026-03',
+    items: [
+        {
+            tipoEspacio: 'GIMNASIO',
+            horasCalculadas: '20.00',
+            montoCalculado: '40000.00',
+            tarifaAplicada: {
+                id: 1,
+                alcance: 'ESPECIALIDAD',
+                precioPorHora: '2000.00',
+                fechaDesde: '2026-01-01',
+                fechaHasta: null,
+            },
+            tarifasAplicadas: [
+                {
+                    id: 1,
+                    alcance: 'ESPECIALIDAD',
+                    precioPorHora: '2000.00',
+                    fechaDesde: '2026-01-01',
+                    fechaHasta: null,
+                },
+            ],
+            detalle: [
+                {
+                    asignacionId: 1,
+                    tipo: 'FIJA',
+                    diaSemana: 'LUNES',
+                    fecha: '2026-03-02',
+                    horaInicio: '09:00',
+                    horaFin: '12:00',
+                    horas: '3.00',
+                    monto: '6000.00',
+                    tarifaId: 1,
+                },
+            ],
+            observaciones: [],
+        },
+        {
+            tipoEspacio: 'CONSULTORIO',
+            horasCalculadas: '10.00',
+            montoCalculado: '15000.00',
+            tarifaAplicada: {
+                id: 2,
+                alcance: 'PROFESIONAL',
+                precioPorHora: '1500.00',
+                fechaDesde: '2026-01-01',
+                fechaHasta: null,
+            },
+            tarifasAplicadas: [
+                {
+                    id: 2,
+                    alcance: 'PROFESIONAL',
+                    precioPorHora: '1500.00',
+                    fechaDesde: '2026-01-01',
+                    fechaHasta: null,
+                },
+            ],
+            detalle: [],
+            observaciones: [],
+        },
+    ],
+}
+
+export const calculoPagoProfesionalSinTarifaFixture: ResultadoCalculoPagoProfesional =
+    {
+        profesionalId: 2,
+        periodo: '2026-03',
+        items: [
+            {
+                tipoEspacio: 'GIMNASIO',
+                horasCalculadas: '8.00',
+                montoCalculado: null,
+                tarifaAplicada: null,
+                tarifasAplicadas: [],
+                detalle: [
+                    {
+                        asignacionId: 5,
+                        tipo: 'ESPECIFICA',
+                        diaSemana: null,
+                        fecha: '2026-03-10',
+                        horaInicio: '09:00',
+                        horaFin: '17:00',
+                        horas: '8.00',
+                        monto: null,
+                        tarifaId: null,
+                    },
+                ],
+                observaciones: ['SIN_TARIFA'],
+            },
+        ],
+    }
 
 export const agendasFixture: Agenda[] = [
     {

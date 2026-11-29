@@ -29,6 +29,13 @@ export function Layout() {
                         usuario?.rol === 'PROFESIONAL') && (
                         <Link to="/asignaciones-espacio">Asignaciones</Link>
                     )}
+                    {(usuario?.rol === 'ADMIN' ||
+                        usuario?.rol === 'PROFESIONAL') && (
+                        <>
+                            <Link to="/tarifas-profesional">Tarifas</Link>
+                            <Link to="/pagos-profesional">Pagos</Link>
+                        </>
+                    )}
                     <Link to="/profesionales">Profesionales</Link>
                     <Link to="/turnos">Turnos</Link>
 

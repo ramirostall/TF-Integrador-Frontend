@@ -1,73 +1,58 @@
-# React + TypeScript + Vite
+# TF Integrador - Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Frontend de una aplicación web para la gestión de una clínica: usuarios, pacientes, profesionales, estudios, autorizaciones, agendas, espacios, turnos, tarifas y pagos. Cuenta con autenticación, registro y recuperación de contraseña, y rutas protegidas según el rol del usuario (`ADMIN`, `PROFESIONAL` o `PACIENTE`).
 
-Currently, two official plugins are available:
+## Integrantes
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Foricher Castellón, Juan
+- Franco, Adrian Emmanuel
+- Ramirez Labadie, Ignacio
+- Stallone, Ramiro
 
-## React Compiler
+## Tecnologías
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- React 19
+- TypeScript
+- Vite
+- React Router
+- Axios
+- Vitest y Testing Library
+- ESLint y Prettier
+- Husky
 
-## Expanding the ESLint configuration
+## Cómo clonar
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-    globalIgnores(['dist']),
-    {
-        files: ['**/*.{ts,tsx}'],
-        extends: [
-            // Other configs...
-
-            // Remove tseslint.configs.recommended and replace with this
-            tseslint.configs.recommendedTypeChecked,
-            // Alternatively, use this for stricter rules
-            tseslint.configs.strictTypeChecked,
-            // Optionally, add this for stylistic rules
-            tseslint.configs.stylisticTypeChecked,
-
-            // Other configs...
-        ],
-        languageOptions: {
-            parserOptions: {
-                project: ['./tsconfig.node.json', './tsconfig.app.json'],
-                tsconfigRootDir: import.meta.dirname,
-            },
-            // other options...
-        },
-    },
-])
+```bash
+git clone https://github.com/ramirostall/TF-Integrador-Frontend.git
+cd TF-Integrador-Frontend
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+## Cómo instalar
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Requiere Node.js y npm instalados. Para instalar las dependencias exactas registradas en `package-lock.json`:
 
-export default defineConfig([
-    globalIgnores(['dist']),
-    {
-        files: ['**/*.{ts,tsx}'],
-        extends: [
-            // Other configs...
-            // Enable lint rules for React
-            reactX.configs['recommended-typescript'],
-            // Enable lint rules for React DOM
-            reactDom.configs.recommended,
-        ],
-        languageOptions: {
-            parserOptions: {
-                project: ['./tsconfig.node.json', './tsconfig.app.json'],
-                tsconfigRootDir: import.meta.dirname,
-            },
-            // other options...
-        },
-    },
-])
+```bash
+npm ci
 ```
+
+## Cómo correrlo en local
+
+1. Crear el archivo `.env` en la raíz del proyecto a partir de `.env.example`, con la URL del backend local:
+
+    ```bash
+    VITE_API_URL=http://localhost:3000/api
+    ```
+
+    Si ya existe un `.env` con otra URL (por ejemplo, un backend desplegado), reemplazar el valor de `VITE_API_URL` para apuntar al backend local.
+
+2. Iniciar el servidor de desarrollo con el backend corriendo en `http://localhost:3000/api`:
+
+    ```bash
+    npm run dev
+    ```
+
+3. Abrir la URL que muestra Vite en la terminal (por defecto, `http://localhost:5173`).
+
+## Estado del proyecto
+
+Este es un proyecto en desarrollo: algunas funcionalidades pueden estar incompletas o sufrir cambios.

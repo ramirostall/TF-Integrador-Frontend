@@ -1,29 +1,45 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { Recaptcha, type RecaptchaHandle } from '../../components/Recaptcha'
 import { iniciarSesion } from '../../services/authService'
 import { obtenerMensajeError } from '../../utils/errores'
 
 export function LoginPage() {
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
+    const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null)
     const [error, setError] = useState('')
     const [cargando, setCargando] = useState(false)
 
+    const recaptchaRef = useRef<RecaptchaHandle>(null)
     const navigate = useNavigate()
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault()
         setError('')
+
+        if (!recaptchaToken) {
+            setError('Completá el reCAPTCHA')
+            return
+        }
+
         setCargando(true)
 
         try {
-            const resultado = await iniciarSesion({ email, password })
+            const resultado = await iniciarSesion({
+                email,
+                password,
+                recaptchaToken,
+            })
 
             localStorage.setItem('token', resultado.token)
             localStorage.setItem('usuario', JSON.stringify(resultado.usuario))
 
             navigate('/')
         } catch (error) {
+            // Cada token de reCAPTCHA sirve una sola vez.
+            recaptchaRef.current?.reset()
+            setRecaptchaToken(null)
             setError(
                 obtenerMensajeError(
                     error,
@@ -67,6 +83,8 @@ export function LoginPage() {
                         ¿Olvidaste tu contraseña?
                     </Link>
                 </p>
+
+                <Recaptcha ref={recaptchaRef} onChange={setRecaptchaToken} />
 
                 {error && (
                     <p role="alert" className="mensaje-error">

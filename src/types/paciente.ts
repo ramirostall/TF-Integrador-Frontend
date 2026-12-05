@@ -23,6 +23,7 @@ export interface CrearPaciente {
     telefono: string
     fechaNacimiento: string
     direccion: string
+    recaptchaToken?: string
 }
 
 export interface ActualizarPaciente {

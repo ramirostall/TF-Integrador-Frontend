@@ -4,6 +4,7 @@ import type { Usuario, RespuestaLogin } from '../types/usuario'
 export interface Credenciales {
     email: string
     password: string
+    recaptchaToken?: string
 }
 
 export interface MensajeRespuesta {

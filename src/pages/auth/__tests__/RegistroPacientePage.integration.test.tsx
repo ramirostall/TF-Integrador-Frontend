@@ -6,6 +6,17 @@ import { describe, expect, it } from 'vitest'
 import { RegistroPacientePage } from '../RegistroPacientePage'
 import { server } from '../../../test/mocks/server'
 
+async function completarFormulario(user: ReturnType<typeof userEvent.setup>) {
+    await user.type(screen.getByLabelText('Email'), 'nuevo@paciente.com')
+    await user.type(screen.getByLabelText('Contraseña'), 'password123')
+    await user.type(screen.getByLabelText('Nombre'), 'Nuevo')
+    await user.type(screen.getByLabelText('Apellido'), 'Paciente')
+    await user.type(screen.getByLabelText('DNI'), '11222333')
+    await user.type(screen.getByLabelText('Teléfono'), '123456789')
+    await user.type(screen.getByLabelText('Fecha de nacimiento'), '1995-02-03')
+    await user.type(screen.getByLabelText('Dirección'), 'Calle Falsa 123')
+}
+
 function renderPage() {
     return render(
         <MemoryRouter initialEntries={['/registro']}>
@@ -33,18 +44,10 @@ describe('RegistroPacientePage', () => {
         const user = userEvent.setup()
         renderPage()
 
-        await user.type(screen.getByLabelText('Email'), 'nuevo@paciente.com')
-        await user.type(screen.getByLabelText('Contraseña'), 'password123')
-        await user.type(screen.getByLabelText('Nombre'), 'Nuevo')
-        await user.type(screen.getByLabelText('Apellido'), 'Paciente')
-        await user.type(screen.getByLabelText('DNI'), '11222333')
-        await user.type(screen.getByLabelText('Teléfono'), '123456789')
-        await user.type(
-            screen.getByLabelText('Fecha de nacimiento'),
-            '1995-02-03',
+        await completarFormulario(user)
+        await user.click(
+            screen.getByRole('button', { name: 'Resolver captcha' }),
         )
-        await user.type(screen.getByLabelText('Dirección'), 'Calle Falsa 123')
-
         await user.click(screen.getByRole('button', { name: 'Crear cuenta' }))
 
         expect(await screen.findByText('Pantalla login')).toBeInTheDocument()
@@ -57,7 +60,29 @@ describe('RegistroPacientePage', () => {
             telefono: '123456789',
             fechaNacimiento: '1995-02-03',
             direccion: 'Calle Falsa 123',
+            recaptchaToken: 'token-prueba',
         })
+    })
+
+    it('no envía el registro si no se completó el reCAPTCHA', async () => {
+        let llamado = false
+        server.use(
+            http.post('*/pacientes', () => {
+                llamado = true
+                return HttpResponse.json({}, { status: 201 })
+            }),
+        )
+
+        const user = userEvent.setup()
+        renderPage()
+
+        await completarFormulario(user)
+        await user.click(screen.getByRole('button', { name: 'Crear cuenta' }))
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Completá el reCAPTCHA',
+        )
+        expect(llamado).toBe(false)
     })
 
     it('muestra error cuando falla el registro', async () => {
@@ -73,17 +98,10 @@ describe('RegistroPacientePage', () => {
         const user = userEvent.setup()
         renderPage()
 
-        await user.type(screen.getByLabelText('Email'), 'nuevo@paciente.com')
-        await user.type(screen.getByLabelText('Contraseña'), 'password123')
-        await user.type(screen.getByLabelText('Nombre'), 'Nuevo')
-        await user.type(screen.getByLabelText('Apellido'), 'Paciente')
-        await user.type(screen.getByLabelText('DNI'), '11222333')
-        await user.type(screen.getByLabelText('Teléfono'), '123456789')
-        await user.type(
-            screen.getByLabelText('Fecha de nacimiento'),
-            '1995-02-03',
+        await completarFormulario(user)
+        await user.click(
+            screen.getByRole('button', { name: 'Resolver captcha' }),
         )
-        await user.type(screen.getByLabelText('Dirección'), 'Calle Falsa 123')
         await user.click(screen.getByRole('button', { name: 'Crear cuenta' }))
 
         expect(await screen.findByRole('alert')).toHaveTextContent(

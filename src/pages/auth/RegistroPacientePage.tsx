@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { Recaptcha, type RecaptchaHandle } from '../../components/Recaptcha'
 import { registrarPaciente } from '../../services/pacienteService'
 import { obtenerMensajeError } from '../../utils/errores'
 
@@ -28,9 +29,11 @@ const formularioInicial: FormularioRegistro = {
 export function RegistroPacientePage() {
     const [formulario, setFormulario] =
         useState<FormularioRegistro>(formularioInicial)
+    const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null)
     const [error, setError] = useState('')
     const [cargando, setCargando] = useState(false)
 
+    const recaptchaRef = useRef<RecaptchaHandle>(null)
     const navigate = useNavigate()
 
     function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
@@ -42,12 +45,21 @@ export function RegistroPacientePage() {
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault()
         setError('')
+
+        if (!recaptchaToken) {
+            setError('Completá el reCAPTCHA')
+            return
+        }
+
         setCargando(true)
 
         try {
-            await registrarPaciente(formulario)
+            await registrarPaciente({ ...formulario, recaptchaToken })
             navigate('/login')
         } catch (error) {
+            // Cada token de reCAPTCHA sirve una sola vez.
+            recaptchaRef.current?.reset()
+            setRecaptchaToken(null)
             setError(
                 obtenerMensajeError(
                     error,
@@ -161,6 +173,8 @@ export function RegistroPacientePage() {
                         required
                     />
                 </label>
+
+                <Recaptcha ref={recaptchaRef} onChange={setRecaptchaToken} />
 
                 {error && (
                     <p role="alert" className="mensaje-error">

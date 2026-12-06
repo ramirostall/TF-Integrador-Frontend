@@ -1,10 +1,27 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { UsuariosPage } from '../UsuariosPage'
 import { server } from '../../../test/mocks/server'
+
+// Query string de cada GET /usuarios que sale de la página.
+let pedidos: string[] = []
+
+beforeEach(() => {
+    pedidos = []
+    server.events.on('request:start', ({ request }) => {
+        const url = new URL(request.url)
+        if (request.method === 'GET' && url.pathname.endsWith('/usuarios')) {
+            pedidos.push(url.search)
+        }
+    })
+})
+
+afterEach(() => {
+    server.events.removeAllListeners()
+})
 
 function renderPage() {
     return render(
@@ -24,20 +41,58 @@ describe('UsuariosPage', () => {
         expect(screen.getByText('paciente@test.com')).toBeInTheDocument()
     })
 
-    it('filtra usuarios por email, rol, estado o id', async () => {
+    it('busca en el backend por email, rol o estado', async () => {
         const user = userEvent.setup()
         renderPage()
         await screen.findByText('admin@test.com')
 
         const input = screen.getByLabelText('Buscar usuarios')
         await user.type(input, 'admin')
+        await waitFor(() =>
+            expect(screen.queryByText('pro@test.com')).not.toBeInTheDocument(),
+        )
         expect(screen.getByText('admin@test.com')).toBeInTheDocument()
-        expect(screen.queryByText('pro@test.com')).not.toBeInTheDocument()
 
         await user.clear(input)
         await user.type(input, 'inactivo')
+        await waitFor(() =>
+            expect(
+                screen.queryByText('admin@test.com'),
+            ).not.toBeInTheDocument(),
+        )
         expect(screen.getByText('paciente@test.com')).toBeInTheDocument()
-        expect(screen.queryByText('admin@test.com')).not.toBeInTheDocument()
+    })
+
+    it('espera 300 ms sin tipear y hace una sola petición', async () => {
+        const user = userEvent.setup()
+        renderPage()
+        await screen.findByText('admin@test.com')
+        expect(pedidos).toEqual([''])
+
+        await user.type(screen.getByLabelText('Buscar usuarios'), 'pro')
+        // Mientras se tipea todavía no salió ninguna búsqueda.
+        expect(pedidos).toEqual([''])
+
+        await waitFor(() =>
+            expect(
+                screen.queryByText('admin@test.com'),
+            ).not.toBeInTheDocument(),
+        )
+        expect(pedidos).toEqual(['', '?busqueda=pro'])
+    })
+
+    it('una búsqueda sin resultados mantiene visible el buscador', async () => {
+        const user = userEvent.setup()
+        renderPage()
+        await screen.findByText('admin@test.com')
+
+        const input = screen.getByLabelText('Buscar usuarios')
+        await user.type(input, 'nadie')
+
+        expect(
+            await screen.findByText('No se encontraron usuarios para «nadie».'),
+        ).toBeInTheDocument()
+        expect(input).toHaveValue('nadie')
     })
 
     it('pagina los resultados cuando hay más de 10 usuarios', async () => {

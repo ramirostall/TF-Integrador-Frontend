@@ -18,6 +18,19 @@ import {
 
 export const TOKEN_VERIFICACION_VALIDO = 'token-verificacion-valido'
 
+/** Lee `?busqueda=` como lo hace el backend: recortado y sin mayúsculas. */
+function terminoBusqueda(request: Request): string {
+    const valor = new URL(request.url).searchParams.get('busqueda') ?? ''
+    return valor.trim().toLowerCase()
+}
+
+function contiene(
+    termino: string,
+    ...campos: (string | null | undefined)[]
+): boolean {
+    return campos.some((campo) => campo?.toLowerCase().includes(termino))
+}
+
 export const handlers = [
     http.post('*/auth/verificar-email', async ({ request }) => {
         const { token } = (await request.json()) as { token?: string }
@@ -40,7 +53,23 @@ export const handlers = [
             ? HttpResponse.json(usuario)
             : HttpResponse.json({ mensaje: 'No encontrado' }, { status: 404 })
     }),
-    http.get('*/usuarios', () => HttpResponse.json(usuariosFixture)),
+    http.get('*/usuarios', ({ request }) => {
+        const termino = terminoBusqueda(request)
+        if (!termino) {
+            return HttpResponse.json(usuariosFixture)
+        }
+        // Mismo criterio que el backend: email y rol con ILIKE,
+        // "activo"/"inactivo" por estado y el id exacto si es numérico.
+        return HttpResponse.json(
+            usuariosFixture.filter(
+                (u) =>
+                    contiene(termino, u.email, u.rol) ||
+                    (termino === 'activo' && u.activo) ||
+                    (termino === 'inactivo' && !u.activo) ||
+                    String(u.id) === termino,
+            ),
+        )
+    }),
     http.get('*/usuarios/:id', ({ params }) => {
         const id = Number(params.id)
         const usuario = usuariosFixture.find((u) => u.id === id)
@@ -87,7 +116,27 @@ export const handlers = [
         return HttpResponse.json({ ...base, activo: true })
     }),
 
-    http.get('*/pacientes', () => HttpResponse.json(pacientesFixture)),
+    http.get('*/pacientes', ({ request }) => {
+        const termino = terminoBusqueda(request)
+        if (!termino) {
+            return HttpResponse.json(pacientesFixture)
+        }
+        // Mismo criterio que el backend: ILIKE sobre nombre, apellido, dni,
+        // teléfono y email de la cuenta, más el id exacto si es numérico.
+        return HttpResponse.json(
+            pacientesFixture.filter(
+                (p) =>
+                    contiene(
+                        termino,
+                        p.nombre,
+                        p.apellido,
+                        p.dni,
+                        p.telefono,
+                        p.usuario?.email,
+                    ) || String(p.id) === termino,
+            ),
+        )
+    }),
     http.get('*/pacientes/me', () => HttpResponse.json(pacientesFixture[0])),
     http.get('*/pacientes/:id', ({ params }) => {
         const id = Number(params.id)

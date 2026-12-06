@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { Recaptcha, type RecaptchaHandle } from '../../components/Recaptcha'
 import { registrarPaciente } from '../../services/pacienteService'
 import { obtenerMensajeError } from '../../utils/errores'
@@ -32,9 +32,9 @@ export function RegistroPacientePage() {
     const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null)
     const [error, setError] = useState('')
     const [cargando, setCargando] = useState(false)
+    const [emailRegistrado, setEmailRegistrado] = useState('')
 
     const recaptchaRef = useRef<RecaptchaHandle>(null)
-    const navigate = useNavigate()
 
     function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
         const { name, value } = event.target
@@ -55,7 +55,7 @@ export function RegistroPacientePage() {
 
         try {
             await registrarPaciente({ ...formulario, recaptchaToken })
-            navigate('/login')
+            setEmailRegistrado(formulario.email.trim())
         } catch (error) {
             // Cada token de reCAPTCHA sirve una sola vez.
             recaptchaRef.current?.reset()
@@ -69,6 +69,29 @@ export function RegistroPacientePage() {
         } finally {
             setCargando(false)
         }
+    }
+
+    if (emailRegistrado) {
+        return (
+            <main>
+                <h1>Registro de paciente</h1>
+
+                <p className="mensaje-exito">
+                    ¡Tu cuenta fue creada! Te enviamos un email a{' '}
+                    <strong>{emailRegistrado}</strong> con un enlace para
+                    confirmar tu dirección.
+                </p>
+
+                <p>
+                    Hasta que confirmes el email no vas a poder iniciar sesión.
+                    Si no lo ves, revisá la carpeta de spam.
+                </p>
+
+                <p>
+                    <Link to="/login">Ir a iniciar sesión</Link>
+                </p>
+            </main>
+        )
     }
 
     return (

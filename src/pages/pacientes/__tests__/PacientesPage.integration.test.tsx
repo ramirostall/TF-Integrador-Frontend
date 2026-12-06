@@ -1,10 +1,27 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { PacientesPage } from '../PacientesPage'
 import { server } from '../../../test/mocks/server'
+
+// Query string de cada GET /pacientes que sale de la página.
+let pedidos: string[] = []
+
+beforeEach(() => {
+    pedidos = []
+    server.events.on('request:start', ({ request }) => {
+        const url = new URL(request.url)
+        if (request.method === 'GET' && url.pathname.endsWith('/pacientes')) {
+            pedidos.push(url.search)
+        }
+    })
+})
+
+afterEach(() => {
+    server.events.removeAllListeners()
+})
 
 function renderPage() {
     return render(
@@ -23,20 +40,63 @@ describe('PacientesPage', () => {
         expect(screen.getByText('ana@test.com')).toBeInTheDocument()
     })
 
-    it('filtra por nombre, apellido, dni o email', async () => {
+    it('busca en el backend por nombre, dni o email', async () => {
         const user = userEvent.setup()
         renderPage()
         await screen.findByText('Ana')
 
         const input = screen.getByLabelText('Buscar pacientes')
         await user.type(input, 'Juan')
+        await waitFor(() =>
+            expect(screen.queryByText('Pérez')).not.toBeInTheDocument(),
+        )
         expect(screen.getByText('Gómez')).toBeInTheDocument()
-        expect(screen.queryByText('Pérez')).not.toBeInTheDocument()
 
         await user.clear(input)
         await user.type(input, '12345678')
+        await waitFor(() =>
+            expect(screen.queryByText('Gómez')).not.toBeInTheDocument(),
+        )
         expect(screen.getByText('Pérez')).toBeInTheDocument()
-        expect(screen.queryByText('Gómez')).not.toBeInTheDocument()
+
+        await user.clear(input)
+        await user.type(input, 'juan@test')
+        expect(await screen.findByText('Gómez')).toBeInTheDocument()
+        expect(screen.queryByText('Pérez')).not.toBeInTheDocument()
+    })
+
+    it('espera 300 ms sin tipear y hace una sola petición', async () => {
+        const user = userEvent.setup()
+        renderPage()
+        await screen.findByText('Ana')
+        expect(pedidos).toEqual([''])
+
+        await user.type(screen.getByLabelText('Buscar pacientes'), 'Juan')
+        // Mientras se tipea todavía no salió ninguna búsqueda.
+        expect(pedidos).toEqual([''])
+
+        await waitFor(() =>
+            expect(screen.queryByText('Pérez')).not.toBeInTheDocument(),
+        )
+        expect(pedidos).toEqual(['', '?busqueda=Juan'])
+    })
+
+    it('una búsqueda sin resultados mantiene visible el buscador', async () => {
+        const user = userEvent.setup()
+        renderPage()
+        await screen.findByText('Ana')
+
+        const input = screen.getByLabelText('Buscar pacientes')
+        await user.type(input, 'zzz')
+
+        expect(
+            await screen.findByText('No se encontraron pacientes para «zzz».'),
+        ).toBeInTheDocument()
+        expect(input).toBeInTheDocument()
+        expect(input).toHaveValue('zzz')
+        expect(
+            screen.getByRole('button', { name: 'Exportar CSV' }),
+        ).toBeDisabled()
     })
 
     it('pagina resultados cuando hay más de 10', async () => {

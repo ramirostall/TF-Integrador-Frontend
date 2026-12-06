@@ -27,8 +27,10 @@ export async function registrarPaciente(
     return respuesta.data
 }
 
-export async function listarPacientes(): Promise<Paciente[]> {
-    const respuesta = await api.get<Paciente[]>('/pacientes')
+export async function listarPacientes(busqueda?: string): Promise<Paciente[]> {
+    const respuesta = await api.get<Paciente[]>('/pacientes', {
+        params: busqueda ? { busqueda } : {},
+    })
     return respuesta.data
 }
 

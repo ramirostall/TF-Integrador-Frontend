@@ -1,8 +1,10 @@
 import { api } from './api'
 import type { ActualizarUsuario, CrearUsuario, Usuario } from '../types/usuario'
 
-export async function listarUsuarios(): Promise<Usuario[]> {
-    const respuesta = await api.get<Usuario[]>('/usuarios')
+export async function listarUsuarios(busqueda?: string): Promise<Usuario[]> {
+    const respuesta = await api.get<Usuario[]>('/usuarios', {
+        params: busqueda ? { busqueda } : {},
+    })
     return respuesta.data
 }
 

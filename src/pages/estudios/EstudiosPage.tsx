@@ -12,6 +12,7 @@ import {
 import type { Estudio } from '../../types/estudio'
 import type { Paciente } from '../../types/paciente'
 import { obtenerMensajeError } from '../../utils/errores'
+import { type ColumnaCsv, exportarCsv } from '../../utils/exportar'
 
 const ELEMENTOS_POR_PAGINA = 10
 
@@ -133,6 +134,27 @@ export function EstudiosPage() {
         ? pacientesPorId.get(pacienteIdFiltro)
         : null
 
+    function handleExportar() {
+        const columnas: ColumnaCsv<Estudio>[] = [
+            { titulo: 'ID', valor: (e) => e.id },
+            ...(!esPaciente
+                ? [
+                      {
+                          titulo: 'Paciente',
+                          valor: (e: Estudio) =>
+                              pacientesPorId.get(e.pacienteId) ??
+                              `#${e.pacienteId}`,
+                      },
+                  ]
+                : []),
+            { titulo: 'Tipo', valor: (e) => e.tipo },
+            { titulo: 'Fecha', valor: (e) => e.fecha },
+            { titulo: 'Descripción', valor: (e) => e.descripcion },
+            { titulo: 'Archivo', valor: (e) => (e.archivoURL ? 'Sí' : 'No') },
+        ]
+        exportarCsv('estudios', estudiosFiltrados, columnas)
+    }
+
     return (
         <main>
             <h1>Estudios</h1>
@@ -180,6 +202,9 @@ export function EstudiosPage() {
                             setPaginaActual(1)
                         }}
                     />
+                    <button type="button" onClick={handleExportar}>
+                        Exportar CSV
+                    </button>
                 </div>
             )}
 

@@ -8,6 +8,7 @@ import {
 import type { AsignacionEspacio } from '../../types/asignacionEspacio'
 import type { DiaSemana } from '../../types/agenda'
 import { obtenerMensajeError } from '../../utils/errores'
+import { exportarCsv } from '../../utils/exportar'
 
 const ELEMENTOS_POR_PAGINA = 10
 const ORDEN_DIAS: DiaSemana[] = [
@@ -202,6 +203,39 @@ export function AsignacionesEspacioPage() {
                             setPaginaActual(1)
                         }}
                     />
+                    <button
+                        type="button"
+                        onClick={() =>
+                            exportarCsv(
+                                'asignaciones-espacio',
+                                asignacionesFiltradas,
+                                [
+                                    { titulo: 'ID', valor: (a) => a.id },
+                                    {
+                                        titulo: 'Espacio',
+                                        valor: (a) => a.espacio.nombre,
+                                    },
+                                    {
+                                        titulo: 'Profesional',
+                                        valor: nombreProfesional,
+                                    },
+                                    {
+                                        titulo: 'Tipo',
+                                        valor: (a) =>
+                                            a.tipo === 'FIJA'
+                                                ? 'Fija'
+                                                : 'Específica',
+                                    },
+                                    {
+                                        titulo: 'Horario',
+                                        valor: descripcionHorario,
+                                    },
+                                ],
+                            )
+                        }
+                    >
+                        Exportar CSV
+                    </button>
                 </div>
             )}
 

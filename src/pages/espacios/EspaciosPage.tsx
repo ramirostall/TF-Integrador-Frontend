@@ -13,6 +13,7 @@ import type {
     UbicacionEspacio,
 } from '../../types/espacio'
 import { obtenerMensajeError } from '../../utils/errores'
+import { exportarCsv } from '../../utils/exportar'
 
 const ELEMENTOS_POR_PAGINA = 10
 
@@ -154,6 +155,31 @@ export function EspaciosPage() {
                             setPaginaActual(1)
                         }}
                     />
+                    <button
+                        type="button"
+                        onClick={() =>
+                            exportarCsv('espacios', espaciosFiltrados, [
+                                { titulo: 'ID', valor: (e) => e.id },
+                                { titulo: 'Nombre', valor: (e) => e.nombre },
+                                {
+                                    titulo: 'Tipo',
+                                    valor: (e) => ETIQUETAS_TIPO[e.tipo],
+                                },
+                                {
+                                    titulo: 'Ubicación',
+                                    valor: (e) =>
+                                        ETIQUETAS_UBICACION[e.ubicacion],
+                                },
+                                {
+                                    titulo: 'Estado',
+                                    valor: (e) =>
+                                        e.activo ? 'Activo' : 'Inactivo',
+                                },
+                            ])
+                        }
+                    >
+                        Exportar CSV
+                    </button>
                 </div>
             )}
 

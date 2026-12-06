@@ -12,6 +12,7 @@ import type { Profesional } from '../../types/profesional'
 import type { TipoEspacio } from '../../types/espacio'
 import { nombreCompleto } from '../../utils/formato'
 import { obtenerMensajeError } from '../../utils/errores'
+import { exportarCsv } from '../../utils/exportar'
 
 const TIPOS: TipoEspacio[] = ['CONSULTORIO', 'GIMNASIO']
 const ALCANCES: AlcanceTarifa[] = ['ESPECIALIDAD', 'PROFESIONAL']
@@ -176,6 +177,50 @@ export function TarifasProfesionalPage() {
                     <option value="true">Vigentes</option>
                     <option value="false">Dadas de baja</option>
                 </select>
+
+                {tarifas.length > 0 && (
+                    <button
+                        type="button"
+                        onClick={() =>
+                            exportarCsv('tarifas-profesional', tarifas, [
+                                { titulo: 'ID', valor: (t) => t.id },
+                                {
+                                    titulo: 'Alcance',
+                                    valor: (t) => etiquetaAlcance(t.alcance),
+                                },
+                                {
+                                    titulo: 'Profesional / Especialidad',
+                                    valor: (t) =>
+                                        t.profesional
+                                            ? nombreCompleto(t.profesional)
+                                            : (t.especialidad ?? '-'),
+                                },
+                                {
+                                    titulo: 'Tipo de espacio',
+                                    valor: (t) => etiquetaTipo(t.tipoEspacio),
+                                },
+                                {
+                                    titulo: 'Precio por hora',
+                                    valor: (t) => t.precioPorHora,
+                                },
+                                { titulo: 'Desde', valor: (t) => t.fechaDesde },
+                                {
+                                    titulo: 'Hasta',
+                                    valor: (t) => t.fechaHasta ?? '-',
+                                },
+                                {
+                                    titulo: 'Estado',
+                                    valor: (t) =>
+                                        t.fechaHasta === null
+                                            ? 'Vigente'
+                                            : 'Dada de baja',
+                                },
+                            ])
+                        }
+                    >
+                        Exportar CSV
+                    </button>
+                )}
             </div>
 
             {tarifas.length === 0 ? (

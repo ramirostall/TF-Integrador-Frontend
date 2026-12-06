@@ -14,6 +14,7 @@ import {
     type Turno,
 } from '../../types/turno'
 import { obtenerMensajeError } from '../../utils/errores'
+import { type ColumnaCsv, exportarCsv } from '../../utils/exportar'
 import { formatearHora, nombreCompleto } from '../../utils/formato'
 
 const ELEMENTOS_POR_PAGINA = 10
@@ -169,6 +170,33 @@ export function TurnosPage() {
 
     const hayFiltros = Object.keys(filtros).length > 0
 
+    function handleExportar() {
+        const columnas: ColumnaCsv<Turno>[] = [
+            { titulo: 'ID', valor: (t) => t.id },
+            { titulo: 'Fecha', valor: (t) => t.fecha },
+            { titulo: 'Hora', valor: (t) => formatearHora(t.hora) },
+            {
+                titulo: 'Profesional',
+                valor: (t) => nombreCompleto(t.profesional),
+            },
+            {
+                titulo: 'Especialidad',
+                valor: (t) => t.profesional?.especialidad,
+            },
+            ...(rol !== 'PACIENTE'
+                ? [
+                      {
+                          titulo: 'Paciente',
+                          valor: (t: Turno) => nombreCompleto(t.paciente),
+                      },
+                  ]
+                : []),
+            { titulo: 'Motivo', valor: (t) => t.motivo },
+            { titulo: 'Estado', valor: (t) => t.estado },
+        ]
+        exportarCsv('turnos', turnosFiltrados, columnas)
+    }
+
     return (
         <main>
             <h1>Turnos</h1>
@@ -268,6 +296,9 @@ export function TurnosPage() {
                         aria-label="Buscar turnos"
                         style={{ maxWidth: '400px' }}
                     />
+                    <button type="button" onClick={handleExportar}>
+                        Exportar CSV
+                    </button>
                 </div>
             )}
 

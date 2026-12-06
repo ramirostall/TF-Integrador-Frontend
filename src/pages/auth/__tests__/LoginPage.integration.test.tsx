@@ -53,6 +53,34 @@ describe('LoginPage', () => {
         expect(localStorage.getItem('token')).toBe('jwt-prueba')
     })
 
+    it('avisa que falta confirmar el email cuando el backend responde 403', async () => {
+        server.use(
+            http.post('*/auth/login', () =>
+                HttpResponse.json(
+                    {
+                        mensaje:
+                            'Tenés que confirmar tu email antes de iniciar sesión. Revisá tu casilla de correo.',
+                    },
+                    { status: 403 },
+                ),
+            ),
+        )
+
+        const user = userEvent.setup()
+        renderPage()
+
+        await completarCredenciales(user)
+        await user.click(
+            screen.getByRole('button', { name: 'Resolver captcha' }),
+        )
+        await user.click(screen.getByRole('button', { name: 'Ingresar' }))
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Tenés que confirmar tu email antes de iniciar sesión.',
+        )
+        expect(localStorage.getItem('token')).toBeNull()
+    })
+
     it('no envía el login si no se completó el reCAPTCHA', async () => {
         let llamado = false
         server.use(

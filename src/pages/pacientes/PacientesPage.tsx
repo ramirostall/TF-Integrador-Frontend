@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { listarPacientes } from '../../services/pacienteService'
 import type { Paciente } from '../../types/paciente'
 import { obtenerMensajeError } from '../../utils/errores'
+import { exportarCsv } from '../../utils/exportar'
 
 const ELEMENTOS_POR_PAGINA = 10
 
@@ -95,6 +96,30 @@ export function PacientesPage() {
                         aria-label="Buscar pacientes"
                         style={{ maxWidth: '360px' }}
                     />
+                    <button
+                        type="button"
+                        onClick={() =>
+                            exportarCsv('pacientes', pacientesFiltrados, [
+                                { titulo: 'ID', valor: (p) => p.id },
+                                { titulo: 'Nombre', valor: (p) => p.nombre },
+                                {
+                                    titulo: 'Apellido',
+                                    valor: (p) => p.apellido,
+                                },
+                                { titulo: 'DNI', valor: (p) => p.dni },
+                                {
+                                    titulo: 'Email',
+                                    valor: (p) => p.usuario?.email,
+                                },
+                                {
+                                    titulo: 'Teléfono',
+                                    valor: (p) => p.telefono,
+                                },
+                            ])
+                        }
+                    >
+                        Exportar CSV
+                    </button>
                 </div>
             )}
 

@@ -12,6 +12,7 @@ import {
 import { obtenerMiPerfil } from '../../services/pacienteService'
 import type { AutorizacionEstudio, Estudio } from '../../types/estudio'
 import { obtenerMensajeError } from '../../utils/errores'
+import { type ColumnaCsv, exportarCsv } from '../../utils/exportar'
 
 const ELEMENTOS_POR_PAGINA = 10
 
@@ -128,6 +129,32 @@ export function AutorizacionesPage() {
         }
     }
 
+    function handleExportar() {
+        const columnas: ColumnaCsv<AutorizacionEstudio>[] = [
+            { titulo: 'ID', valor: (a) => a.id },
+            {
+                titulo: 'Estudio',
+                valor: (a) =>
+                    estudioPorId.get(a.estudioId) ?? `#${a.estudioId}`,
+            },
+            ...(!esPaciente
+                ? [
+                      {
+                          titulo: 'Profesional',
+                          valor: (a: AutorizacionEstudio) =>
+                              a.profesional
+                                  ? `${a.profesional.nombre} ${a.profesional.apellido}`
+                                  : `#${a.profesionalId}`,
+                      },
+                  ]
+                : []),
+            { titulo: 'Fecha autorización', valor: (a) => a.fechaAutorizacion },
+            { titulo: 'Fecha vencimiento', valor: (a) => a.fechaVencimiento },
+            { titulo: 'Estado', valor: (a) => a.estado },
+        ]
+        exportarCsv('autorizaciones', autorizacionesFiltradas, columnas)
+    }
+
     if (cargando) return <p>Cargando autorizaciones...</p>
 
     return (
@@ -157,6 +184,9 @@ export function AutorizacionesPage() {
                             setPaginaActual(1)
                         }}
                     />
+                    <button type="button" onClick={handleExportar}>
+                        Exportar CSV
+                    </button>
                 </div>
             )}
 

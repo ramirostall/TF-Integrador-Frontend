@@ -7,6 +7,7 @@ import {
 } from '../../services/usuarioService'
 import type { Usuario } from '../../types/usuario'
 import { obtenerMensajeError } from '../../utils/errores'
+import { exportarCsv } from '../../utils/exportar'
 
 const ELEMENTOS_POR_PAGINA = 10
 
@@ -136,6 +137,23 @@ export function UsuariosPage() {
                         aria-label="Buscar usuarios"
                         style={{ maxWidth: '320px' }}
                     />
+                    <button
+                        type="button"
+                        onClick={() =>
+                            exportarCsv('usuarios', usuariosFiltrados, [
+                                { titulo: 'ID', valor: (u) => u.id },
+                                { titulo: 'Email', valor: (u) => u.email },
+                                { titulo: 'Rol', valor: (u) => u.rol },
+                                {
+                                    titulo: 'Estado',
+                                    valor: (u) =>
+                                        u.activo ? 'Activo' : 'Inactivo',
+                                },
+                            ])
+                        }
+                    >
+                        Exportar CSV
+                    </button>
                 </div>
             )}
 

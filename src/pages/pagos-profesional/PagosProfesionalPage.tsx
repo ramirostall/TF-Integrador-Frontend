@@ -11,6 +11,7 @@ import type { Profesional } from '../../types/profesional'
 import type { TipoEspacio } from '../../types/espacio'
 import { nombreCompleto } from '../../utils/formato'
 import { obtenerMensajeError } from '../../utils/errores'
+import { exportarCsv } from '../../utils/exportar'
 
 const TIPOS: TipoEspacio[] = ['CONSULTORIO', 'GIMNASIO']
 
@@ -137,6 +138,45 @@ export function PagosProfesionalPage() {
                         </option>
                     ))}
                 </select>
+
+                {pagos.length > 0 && (
+                    <button
+                        type="button"
+                        onClick={() =>
+                            exportarCsv('pagos-profesional', pagos, [
+                                { titulo: 'ID', valor: (p) => p.id },
+                                {
+                                    titulo: 'Profesional',
+                                    valor: (p) => nombreCompleto(p.profesional),
+                                },
+                                { titulo: 'Periodo', valor: (p) => p.periodo },
+                                {
+                                    titulo: 'Tipo de espacio',
+                                    valor: (p) => etiquetaTipo(p.tipoEspacio),
+                                },
+                                {
+                                    titulo: 'Horas',
+                                    valor: (p) => p.horasCalculadas,
+                                },
+                                {
+                                    titulo: 'Monto calculado',
+                                    valor: (p) => p.montoCalculado ?? '-',
+                                },
+                                {
+                                    titulo: 'Monto confirmado',
+                                    valor: (p) => p.montoConfirmado,
+                                },
+                                { titulo: 'Estado', valor: (p) => p.estado },
+                                {
+                                    titulo: 'Fecha de pago',
+                                    valor: (p) => p.fechaPago,
+                                },
+                            ])
+                        }
+                    >
+                        Exportar CSV
+                    </button>
+                )}
             </div>
 
             {pagos.length === 0 ? (

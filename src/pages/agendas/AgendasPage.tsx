@@ -4,6 +4,7 @@ import { desactivarAgenda, listarAgendas } from '../../services/agendaService'
 import { obtenerUsuarioGuardado } from '../../services/authService'
 import type { Agenda, DiaSemana, ProfesionalAgenda } from '../../types/agenda'
 import { obtenerMensajeError } from '../../utils/errores'
+import { exportarCsv } from '../../utils/exportar'
 
 const ELEMENTOS_POR_PAGINA = 10
 const ORDEN_DIAS: DiaSemana[] = [
@@ -172,6 +173,47 @@ export function AgendasPage() {
                             setPaginaActual(1)
                         }}
                     />
+                    <button
+                        type="button"
+                        onClick={() =>
+                            exportarCsv('agendas', agendasFiltradas, [
+                                { titulo: 'ID', valor: (a) => a.id },
+                                {
+                                    titulo: 'Profesional',
+                                    valor: (a) =>
+                                        `${a.profesional.apellido}, ${a.profesional.nombre}`,
+                                },
+                                {
+                                    titulo: 'Matrícula',
+                                    valor: (a) => a.profesional.matricula,
+                                },
+                                {
+                                    titulo: 'Especialidad',
+                                    valor: (a) => a.profesional.especialidad,
+                                },
+                                { titulo: 'Día', valor: (a) => a.diaSemana },
+                                {
+                                    titulo: 'Hora inicio',
+                                    valor: (a) => a.horaInicio.slice(0, 5),
+                                },
+                                {
+                                    titulo: 'Hora fin',
+                                    valor: (a) => a.horaFin.slice(0, 5),
+                                },
+                                {
+                                    titulo: 'Duración (min)',
+                                    valor: (a) => a.duracionTurno,
+                                },
+                                {
+                                    titulo: 'Estado',
+                                    valor: (a) =>
+                                        a.activo ? 'Activa' : 'Inactiva',
+                                },
+                            ])
+                        }
+                    >
+                        Exportar CSV
+                    </button>
                 </div>
             )}
 

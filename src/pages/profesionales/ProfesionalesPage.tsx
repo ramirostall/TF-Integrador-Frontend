@@ -4,6 +4,7 @@ import { obtenerUsuarioGuardado } from '../../services/authService'
 import { listarProfesionales } from '../../services/profesionalService'
 import type { Profesional } from '../../types/profesional'
 import { obtenerMensajeError } from '../../utils/errores'
+import { exportarCsv } from '../../utils/exportar'
 
 const ELEMENTOS_POR_PAGINA = 12
 
@@ -94,6 +95,32 @@ export function ProfesionalesPage() {
                         aria-label="Buscar profesionales"
                         style={{ maxWidth: '400px' }}
                     />
+                    <button
+                        type="button"
+                        onClick={() =>
+                            exportarCsv(
+                                'profesionales',
+                                profesionalesFiltrados,
+                                [
+                                    { titulo: 'ID', valor: (p) => p.id },
+                                    {
+                                        titulo: 'Nombre',
+                                        valor: (p) => p.nombre,
+                                    },
+                                    {
+                                        titulo: 'Apellido',
+                                        valor: (p) => p.apellido,
+                                    },
+                                    {
+                                        titulo: 'Especialidad',
+                                        valor: (p) => p.especialidad,
+                                    },
+                                ],
+                            )
+                        }
+                    >
+                        Exportar CSV
+                    </button>
                 </div>
             )}
 

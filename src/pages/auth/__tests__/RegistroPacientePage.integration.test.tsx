@@ -29,7 +29,7 @@ function renderPage() {
 }
 
 describe('RegistroPacientePage', () => {
-    it('registra un paciente y navega a login', async () => {
+    it('registra un paciente y avisa que debe confirmar el email', async () => {
         let receivedBody: Record<string, unknown> = {}
         server.use(
             http.post('*/pacientes', async ({ request }) => {
@@ -50,7 +50,18 @@ describe('RegistroPacientePage', () => {
         )
         await user.click(screen.getByRole('button', { name: 'Crear cuenta' }))
 
+        expect(
+            await screen.findByText(/Te enviamos un email a/),
+        ).toHaveTextContent('nuevo@paciente.com')
+        expect(
+            screen.queryByRole('button', { name: 'Crear cuenta' }),
+        ).not.toBeInTheDocument()
+
+        await user.click(
+            screen.getByRole('link', { name: 'Ir a iniciar sesión' }),
+        )
         expect(await screen.findByText('Pantalla login')).toBeInTheDocument()
+
         expect(receivedBody).toMatchObject({
             email: 'nuevo@paciente.com',
             password: 'password123',

@@ -45,6 +45,15 @@ export async function restablecerPassword(datos: {
     return respuesta.data
 }
 
+export async function verificarEmail(token: string): Promise<MensajeRespuesta> {
+    const respuesta = await api.post<MensajeRespuesta>(
+        '/auth/verificar-email',
+        { token },
+    )
+
+    return respuesta.data
+}
+
 export async function obtenerPerfil(): Promise<Usuario> {
     const respuesta = await api.get<Usuario>('/auth/me')
     return respuesta.data

@@ -6,6 +6,7 @@ import { LoginPage } from './pages/auth/LoginPage'
 import { RegistroPacientePage } from './pages/auth/RegistroPacientePage'
 import { OlvidarPasswordPage } from './pages/auth/OlvidarPasswordPage'
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage'
+import { VerificarEmailPage } from './pages/auth/VerificarEmailPage'
 import { InicioPage } from './pages/InicioPage'
 import { MiCuentaPage } from './pages/usuarios/MiCuentaPage'
 import PerfilPacientePage from './pages/pacientes/PerfilPacientePage'
@@ -53,6 +54,10 @@ function App() {
                     element={<OlvidarPasswordPage />}
                 />
                 <Route path="/reset-password" element={<ResetPasswordPage />} />
+                <Route
+                    path="/verificar-email"
+                    element={<VerificarEmailPage />}
+                />
 
                 <Route
                     path="/"

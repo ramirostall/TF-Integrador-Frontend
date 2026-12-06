@@ -5,6 +5,8 @@ export interface Usuario {
     email: string
     rol: Rol
     activo: boolean
+    // Lo devuelven los listados y /auth/me; la respuesta del login no lo trae.
+    emailVerificado?: boolean
     createdAt?: string
     updatedAt?: string
 }

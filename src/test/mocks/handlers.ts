@@ -16,7 +16,23 @@ import {
     usuariosFixture,
 } from './fixtures'
 
+export const TOKEN_VERIFICACION_VALIDO = 'token-verificacion-valido'
+
 export const handlers = [
+    http.post('*/auth/verificar-email', async ({ request }) => {
+        const { token } = (await request.json()) as { token?: string }
+        return token === TOKEN_VERIFICACION_VALIDO
+            ? HttpResponse.json({
+                  mensaje:
+                      'Email verificado correctamente. Ya podés iniciar sesión.',
+              })
+            : HttpResponse.json(
+                  {
+                      mensaje: 'El enlace de verificación es inválido o expiró',
+                  },
+                  { status: 400 },
+              )
+    }),
     http.get('*/usuarios/email/:email', ({ params }) => {
         const email = decodeURIComponent(String(params.email))
         const usuario = usuariosFixture.find((u) => u.email === email)

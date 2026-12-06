@@ -8,6 +8,7 @@ import {
 import type { Usuario } from '../../types/usuario'
 import { obtenerMensajeError } from '../../utils/errores'
 import { exportarCsv } from '../../utils/exportar'
+import { useDebounce } from '../../hooks/useDebounce'
 
 const ELEMENTOS_POR_PAGINA = 10
 
@@ -15,55 +16,54 @@ export function UsuariosPage() {
     const [usuarios, setUsuarios] = useState<Usuario[]>([])
     const [error, setError] = useState('')
     const [mensaje, setMensaje] = useState('')
-    const [cargando, setCargando] = useState(true)
     const [procesandoId, setProcesandoId] = useState<number | null>(null)
     const [busqueda, setBusqueda] = useState('')
+    // Término al que corresponde la lista mostrada; null hasta la primera respuesta.
+    const [terminoCargado, setTerminoCargado] = useState<string | null>(null)
     const [paginaActual, setPaginaActual] = useState(1)
 
+    // La búsqueda la resuelve el backend, recién cuando el usuario deja de tipear.
+    const terminoDebounced = useDebounce(busqueda.trim())
+
     useEffect(() => {
+        let vigente = true
+
         async function cargarUsuarios() {
             try {
-                const datos = await listarUsuarios()
-                setUsuarios(datos)
-            } catch (error) {
-                setError(
-                    obtenerMensajeError(
-                        error,
-                        'No se pudieron cargar los usuarios.',
-                    ),
+                const datos = await listarUsuarios(
+                    terminoDebounced || undefined,
                 )
+                if (vigente) {
+                    setUsuarios(datos)
+                    setError('')
+                }
+            } catch (error) {
+                if (vigente) {
+                    setError(
+                        obtenerMensajeError(
+                            error,
+                            'No se pudieron cargar los usuarios.',
+                        ),
+                    )
+                }
             } finally {
-                setCargando(false)
+                if (vigente) setTerminoCargado(terminoDebounced)
             }
         }
 
         cargarUsuarios()
-    }, [])
 
-    const usuariosFiltrados = useMemo(() => {
-        const termino = busqueda.trim().toLowerCase()
-
-        if (!termino) {
-            return usuarios
+        return () => {
+            vigente = false
         }
+    }, [terminoDebounced])
 
-        return usuarios.filter((usuario) => {
-            const email = usuario.email?.toLowerCase() ?? ''
-            const rol = usuario.rol?.toLowerCase() ?? ''
-            const estado = usuario.activo ? 'activo' : 'inactivo'
-
-            return (
-                email.includes(termino) ||
-                rol.includes(termino) ||
-                estado.includes(termino) ||
-                String(usuario.id).includes(termino)
-            )
-        })
-    }, [usuarios, busqueda])
+    const cargando = terminoCargado === null
+    const buscando = !cargando && busqueda.trim() !== terminoCargado
 
     const totalPaginas = Math.max(
         1,
-        Math.ceil(usuariosFiltrados.length / ELEMENTOS_POR_PAGINA),
+        Math.ceil(usuarios.length / ELEMENTOS_POR_PAGINA),
     )
 
     const paginaSegura = Math.min(paginaActual, totalPaginas)
@@ -72,8 +72,8 @@ export function UsuariosPage() {
         const inicio = (paginaSegura - 1) * ELEMENTOS_POR_PAGINA
         const fin = inicio + ELEMENTOS_POR_PAGINA
 
-        return usuariosFiltrados.slice(inicio, fin)
-    }, [usuariosFiltrados, paginaSegura])
+        return usuarios.slice(inicio, fin)
+    }, [usuarios, paginaSegura])
 
     async function handleCambiarEstado(usuario: Usuario) {
         setError('')
@@ -124,7 +124,7 @@ export function UsuariosPage() {
 
             {mensaje && <p className="mensaje-exito">{mensaje}</p>}
 
-            {!cargando && usuarios.length > 0 && (
+            {!cargando && (
                 <div style={{ marginTop: '16px', marginBottom: '12px' }}>
                     <input
                         type="search"
@@ -139,8 +139,9 @@ export function UsuariosPage() {
                     />
                     <button
                         type="button"
+                        disabled={usuarios.length === 0}
                         onClick={() =>
-                            exportarCsv('usuarios', usuariosFiltrados, [
+                            exportarCsv('usuarios', usuarios, [
                                 { titulo: 'ID', valor: (u) => u.id },
                                 { titulo: 'Email', valor: (u) => u.email },
                                 { titulo: 'Rol', valor: (u) => u.rol },
@@ -154,15 +155,18 @@ export function UsuariosPage() {
                     >
                         Exportar CSV
                     </button>
+                    {buscando && <span aria-live="polite"> Buscando...</span>}
                 </div>
             )}
 
             {cargando ? (
                 <p>Cargando usuarios...</p>
             ) : usuarios.length === 0 ? (
-                <p>No hay usuarios registrados.</p>
-            ) : usuariosFiltrados.length === 0 ? (
-                <p>No se encontraron usuarios con ese criterio de búsqueda.</p>
+                terminoCargado ? (
+                    <p>No se encontraron usuarios para «{terminoCargado}».</p>
+                ) : (
+                    <p>No hay usuarios registrados.</p>
+                )
             ) : (
                 <>
                     <table>
@@ -228,9 +232,9 @@ export function UsuariosPage() {
                             {(paginaSegura - 1) * ELEMENTOS_POR_PAGINA + 1} -{' '}
                             {Math.min(
                                 paginaSegura * ELEMENTOS_POR_PAGINA,
-                                usuariosFiltrados.length,
+                                usuarios.length,
                             )}{' '}
-                            de {usuariosFiltrados.length} resultados
+                            de {usuarios.length} resultados
                         </p>
 
                         <div

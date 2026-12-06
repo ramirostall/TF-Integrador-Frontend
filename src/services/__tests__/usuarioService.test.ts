@@ -38,7 +38,17 @@ describe('usuarioService', () => {
         mockedApi.get.mockResolvedValue(response(data))
 
         await expect(listarUsuarios()).resolves.toEqual(data)
-        expect(mockedApi.get).toHaveBeenCalledWith('/usuarios')
+        expect(mockedApi.get).toHaveBeenCalledWith('/usuarios', { params: {} })
+    })
+
+    it('listarUsuarios manda la búsqueda como query param', async () => {
+        mockedApi.get.mockResolvedValue(response([]))
+
+        await listarUsuarios('admin')
+
+        expect(mockedApi.get).toHaveBeenCalledWith('/usuarios', {
+            params: { busqueda: 'admin' },
+        })
     })
 
     it('obtenerUsuarioPorId hace GET /usuarios/:id', async () => {

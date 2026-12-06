@@ -84,7 +84,17 @@ describe('pacienteService', () => {
         const data = [pacienteBase]
         mockedApi.get.mockResolvedValue(response(data))
         await expect(listarPacientes()).resolves.toEqual(data)
-        expect(mockedApi.get).toHaveBeenCalledWith('/pacientes')
+        expect(mockedApi.get).toHaveBeenCalledWith('/pacientes', { params: {} })
+    })
+
+    it('listarPacientes manda la búsqueda como query param', async () => {
+        mockedApi.get.mockResolvedValue(response([]))
+
+        await listarPacientes('perez')
+
+        expect(mockedApi.get).toHaveBeenCalledWith('/pacientes', {
+            params: { busqueda: 'perez' },
+        })
     })
 
     it('obtenerPacientePorId hace GET /pacientes/:id', async () => {

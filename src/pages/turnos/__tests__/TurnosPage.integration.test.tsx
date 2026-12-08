@@ -1,12 +1,29 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { turnosFixture } from '../../../test/mocks/fixtures'
 import { server } from '../../../test/mocks/server'
 import { iniciarSesionComo } from '../../../test/sesion'
 import { TurnosPage } from '../TurnosPage'
+
+// Query string de cada GET /turnos que sale de la página.
+let pedidos: string[] = []
+
+beforeEach(() => {
+    pedidos = []
+    server.events.on('request:start', ({ request }) => {
+        const url = new URL(request.url)
+        if (request.method === 'GET' && url.pathname.endsWith('/turnos')) {
+            pedidos.push(url.search)
+        }
+    })
+})
+
+afterEach(() => {
+    server.events.removeAllListeners()
+})
 
 function renderPage() {
     return render(
@@ -146,11 +163,6 @@ describe('TurnosPage', () => {
 
     it('el ADMIN filtra por estado y profesional', async () => {
         const user = userEvent.setup()
-        const pedidos: string[] = []
-        server.events.on('request:start', ({ request }) => {
-            const url = new URL(request.url)
-            if (url.pathname.endsWith('/turnos')) pedidos.push(url.search)
-        })
         iniciarSesionComo('ADMIN')
         renderPage()
 
@@ -173,6 +185,96 @@ describe('TurnosPage', () => {
 
         expect(pedidos).toContain('?estado=COMPLETADO')
         expect(pedidos).toContain('?estado=COMPLETADO&profesionalId=1')
-        server.events.removeAllListeners()
+    })
+
+    it('busca en el backend por motivo, especialidad o fecha', async () => {
+        const user = userEvent.setup()
+        iniciarSesionComo('PACIENTE', 3)
+        renderPage()
+        await screen.findByText('Dolor de espalda')
+
+        const input = screen.getByLabelText('Buscar turnos')
+        await user.type(input, 'espalda')
+        await waitFor(() =>
+            expect(screen.queryByText('Control anual')).not.toBeInTheDocument(),
+        )
+        expect(screen.getByText('Dolor de espalda')).toBeInTheDocument()
+
+        await user.clear(input)
+        await user.type(input, 'cardio')
+        await waitFor(() =>
+            expect(
+                screen.queryByText('Dolor de espalda'),
+            ).not.toBeInTheDocument(),
+        )
+        expect(screen.getByText('Control anual')).toBeInTheDocument()
+
+        await user.clear(input)
+        await user.type(input, '2030-01-07')
+        expect(await screen.findByText('Dolor de espalda')).toBeInTheDocument()
+        expect(screen.queryByText('Control anual')).not.toBeInTheDocument()
+    })
+
+    it('espera 300 ms sin tipear y hace una sola petición', async () => {
+        const user = userEvent.setup()
+        iniciarSesionComo('PACIENTE', 3)
+        renderPage()
+        await screen.findByText('Dolor de espalda')
+        expect(pedidos).toEqual([''])
+
+        await user.type(screen.getByLabelText('Buscar turnos'), 'espalda')
+        // Mientras se tipea todavía no salió ninguna búsqueda.
+        expect(pedidos).toEqual([''])
+
+        await waitFor(() =>
+            expect(screen.queryByText('Control anual')).not.toBeInTheDocument(),
+        )
+        expect(pedidos).toEqual(['', '?busqueda=espalda'])
+    })
+
+    it('el ADMIN combina la búsqueda con los filtros y el select no espera el debounce', async () => {
+        const user = userEvent.setup()
+        iniciarSesionComo('ADMIN')
+        renderPage()
+        await screen.findByText('Dolor de espalda')
+        expect(pedidos).toEqual([''])
+
+        // Se tipea y, antes de los 300 ms, se cambia un select: el filtro
+        // sale enseguida y la búsqueda recién después, junto con el filtro.
+        await user.type(screen.getByLabelText('Buscar turnos'), 'anual')
+        await user.selectOptions(screen.getByLabelText('Estado'), 'COMPLETADO')
+        await waitFor(() => expect(pedidos).toContain('?estado=COMPLETADO'))
+        expect(pedidos).toEqual(['', '?estado=COMPLETADO'])
+
+        await waitFor(() =>
+            expect(pedidos).toEqual([
+                '',
+                '?estado=COMPLETADO',
+                '?estado=COMPLETADO&busqueda=anual',
+            ]),
+        )
+        expect(await screen.findByText('Control anual')).toBeInTheDocument()
+        expect(screen.queryByText('Dolor de espalda')).not.toBeInTheDocument()
+    })
+
+    it('una búsqueda sin resultados mantiene visible el buscador y los filtros', async () => {
+        const user = userEvent.setup()
+        iniciarSesionComo('ADMIN')
+        renderPage()
+        await screen.findByText('Dolor de espalda')
+
+        const input = screen.getByLabelText('Buscar turnos')
+        expect(input).toHaveAttribute('maxLength', '100')
+        await user.type(input, 'zzz')
+
+        expect(
+            await screen.findByText('No se encontraron turnos para «zzz».'),
+        ).toBeInTheDocument()
+        expect(input).toBeInTheDocument()
+        expect(input).toHaveValue('zzz')
+        expect(screen.getByLabelText('Estado')).toBeInTheDocument()
+        expect(
+            screen.getByRole('button', { name: 'Exportar CSV' }),
+        ).toBeDisabled()
     })
 })

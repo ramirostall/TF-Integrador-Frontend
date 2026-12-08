@@ -64,6 +64,25 @@ describe('turnoService', () => {
         })
     })
 
+    it('listarTurnos manda la búsqueda junto con los filtros', async () => {
+        mockedApi.get.mockResolvedValue(response([]))
+        const filtros = {
+            estado: 'PENDIENTE' as const,
+            profesionalId: 10,
+            busqueda: 'espalda',
+        }
+
+        await listarTurnos(filtros)
+
+        expect(mockedApi.get).toHaveBeenCalledWith('/turnos', {
+            params: {
+                estado: 'PENDIENTE',
+                profesionalId: 10,
+                busqueda: 'espalda',
+            },
+        })
+    })
+
     it('obtenerTurnoPorId hace GET /turnos/:id', async () => {
         mockedApi.get.mockResolvedValue(response(turnoBase))
         await expect(obtenerTurnoPorId(1)).resolves.toEqual(turnoBase)

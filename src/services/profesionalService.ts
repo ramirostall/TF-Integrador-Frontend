@@ -9,8 +9,12 @@ import type {
 // Alias que usan los selects de Agendas y Autorizaciones.
 export type ProfesionalOpcion = ProfesionalResumen
 
-export async function listarProfesionales(): Promise<Profesional[]> {
-    const respuesta = await api.get<Profesional[]>('/profesionales')
+export async function listarProfesionales(
+    busqueda?: string,
+): Promise<Profesional[]> {
+    const respuesta = await api.get<Profesional[]>('/profesionales', {
+        params: busqueda ? { busqueda } : {},
+    })
     return respuesta.data
 }
 

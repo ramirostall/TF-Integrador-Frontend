@@ -65,6 +65,9 @@ export interface FiltrosTurnos {
     pacienteId?: number
     fecha?: string
     estado?: EstadoTurno
+    // Texto libre que el backend busca en motivo, estado, fecha, paciente y
+    // profesional; se combina con los demás filtros.
+    busqueda?: string
 }
 
 export interface HorarioLibre {

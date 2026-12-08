@@ -46,7 +46,19 @@ describe('profesionalService', () => {
         const data = [profesionalBase]
         mockedApi.get.mockResolvedValue(response(data))
         await expect(listarProfesionales()).resolves.toEqual(data)
-        expect(mockedApi.get).toHaveBeenCalledWith('/profesionales')
+        expect(mockedApi.get).toHaveBeenCalledWith('/profesionales', {
+            params: {},
+        })
+    })
+
+    it('listarProfesionales manda la búsqueda como query param', async () => {
+        mockedApi.get.mockResolvedValue(response([]))
+
+        await listarProfesionales('cardio')
+
+        expect(mockedApi.get).toHaveBeenCalledWith('/profesionales', {
+            params: { busqueda: 'cardio' },
+        })
     })
 
     it('listarProfesionales devuelve la vista reducida tal cual llega', async () => {

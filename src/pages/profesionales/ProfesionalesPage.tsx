@@ -5,66 +5,72 @@ import { listarProfesionales } from '../../services/profesionalService'
 import type { Profesional } from '../../types/profesional'
 import { obtenerMensajeError } from '../../utils/errores'
 import { exportarCsv } from '../../utils/exportar'
+import { useDebounce } from '../../hooks/useDebounce'
 
 const ELEMENTOS_POR_PAGINA = 12
+// El backend responde 400 si la búsqueda supera este largo.
+const LARGO_MAXIMO_BUSQUEDA = 100
 
 export function ProfesionalesPage() {
     const esAdmin = obtenerUsuarioGuardado()?.rol === 'ADMIN'
 
     const [profesionales, setProfesionales] = useState<Profesional[]>([])
     const [error, setError] = useState('')
-    const [cargando, setCargando] = useState(true)
     const [busqueda, setBusqueda] = useState('')
+    // Término al que corresponde la lista mostrada; null hasta la primera respuesta.
+    const [terminoCargado, setTerminoCargado] = useState<string | null>(null)
     const [paginaActual, setPaginaActual] = useState(1)
 
+    // La búsqueda la resuelve el backend, recién cuando el usuario deja de tipear.
+    const terminoDebounced = useDebounce(busqueda.trim())
+
     useEffect(() => {
+        let vigente = true
+
         async function cargarProfesionales() {
             try {
-                const datos = await listarProfesionales()
-                setProfesionales(datos)
-            } catch (error) {
-                setError(
-                    obtenerMensajeError(
-                        error,
-                        'No se pudieron cargar los profesionales.',
-                    ),
+                const datos = await listarProfesionales(
+                    terminoDebounced || undefined,
                 )
+                if (vigente) {
+                    setProfesionales(datos)
+                    setError('')
+                }
+            } catch (error) {
+                if (vigente) {
+                    setError(
+                        obtenerMensajeError(
+                            error,
+                            'No se pudieron cargar los profesionales.',
+                        ),
+                    )
+                }
             } finally {
-                setCargando(false)
+                if (vigente) setTerminoCargado(terminoDebounced)
             }
         }
 
         cargarProfesionales()
-    }, [])
 
-    const profesionalesFiltrados = useMemo(() => {
-        const termino = busqueda.trim().toLowerCase()
-
-        if (!termino) {
-            return profesionales
+        return () => {
+            vigente = false
         }
+    }, [terminoDebounced])
 
-        return profesionales.filter((profesional) =>
-            [profesional.nombre, profesional.apellido, profesional.especialidad]
-                .map((valor) => valor?.toLowerCase() ?? '')
-                .some((valor) => valor.includes(termino)),
-        )
-    }, [profesionales, busqueda])
+    const cargando = terminoCargado === null
+    const buscando = !cargando && busqueda.trim() !== terminoCargado
 
     const totalPaginas = Math.max(
         1,
-        Math.ceil(profesionalesFiltrados.length / ELEMENTOS_POR_PAGINA),
+        Math.ceil(profesionales.length / ELEMENTOS_POR_PAGINA),
     )
 
     const paginaSegura = Math.min(paginaActual, totalPaginas)
 
     const profesionalesPaginados = useMemo(() => {
         const inicio = (paginaSegura - 1) * ELEMENTOS_POR_PAGINA
-        return profesionalesFiltrados.slice(
-            inicio,
-            inicio + ELEMENTOS_POR_PAGINA,
-        )
-    }, [profesionalesFiltrados, paginaSegura])
+        return profesionales.slice(inicio, inicio + ELEMENTOS_POR_PAGINA)
+    }, [profesionales, paginaSegura])
 
     return (
         <main>
@@ -82,12 +88,17 @@ export function ProfesionalesPage() {
                 </p>
             )}
 
-            {!cargando && profesionales.length > 0 && (
+            {!cargando && (
                 <div style={{ marginTop: '16px', marginBottom: '12px' }}>
                     <input
                         type="search"
-                        placeholder="Buscar por nombre, apellido o especialidad..."
+                        placeholder={
+                            esAdmin
+                                ? 'Buscar por nombre, especialidad, DNI, teléfono o matrícula...'
+                                : 'Buscar por nombre, apellido o especialidad...'
+                        }
                         value={busqueda}
+                        maxLength={LARGO_MAXIMO_BUSQUEDA}
                         onChange={(e) => {
                             setBusqueda(e.target.value)
                             setPaginaActual(1)
@@ -97,42 +108,42 @@ export function ProfesionalesPage() {
                     />
                     <button
                         type="button"
+                        disabled={profesionales.length === 0}
                         onClick={() =>
-                            exportarCsv(
-                                'profesionales',
-                                profesionalesFiltrados,
-                                [
-                                    { titulo: 'ID', valor: (p) => p.id },
-                                    {
-                                        titulo: 'Nombre',
-                                        valor: (p) => p.nombre,
-                                    },
-                                    {
-                                        titulo: 'Apellido',
-                                        valor: (p) => p.apellido,
-                                    },
-                                    {
-                                        titulo: 'Especialidad',
-                                        valor: (p) => p.especialidad,
-                                    },
-                                ],
-                            )
+                            exportarCsv('profesionales', profesionales, [
+                                { titulo: 'ID', valor: (p) => p.id },
+                                {
+                                    titulo: 'Nombre',
+                                    valor: (p) => p.nombre,
+                                },
+                                {
+                                    titulo: 'Apellido',
+                                    valor: (p) => p.apellido,
+                                },
+                                {
+                                    titulo: 'Especialidad',
+                                    valor: (p) => p.especialidad,
+                                },
+                            ])
                         }
                     >
                         Exportar CSV
                     </button>
+                    {buscando && <span aria-live="polite"> Buscando...</span>}
                 </div>
             )}
 
             {cargando ? (
                 <p>Cargando profesionales...</p>
             ) : profesionales.length === 0 ? (
-                !error && <p>No hay profesionales registrados.</p>
-            ) : profesionalesFiltrados.length === 0 ? (
-                <p>
-                    No se encontraron profesionales con ese criterio de
-                    búsqueda.
-                </p>
+                !error &&
+                (terminoCargado ? (
+                    <p>
+                        No se encontraron profesionales para «{terminoCargado}».
+                    </p>
+                ) : (
+                    <p>No hay profesionales registrados.</p>
+                ))
             ) : (
                 <>
                     <ul className="tarjetas">
@@ -164,9 +175,9 @@ export function ProfesionalesPage() {
                             {(paginaSegura - 1) * ELEMENTOS_POR_PAGINA + 1} -{' '}
                             {Math.min(
                                 paginaSegura * ELEMENTOS_POR_PAGINA,
-                                profesionalesFiltrados.length,
+                                profesionales.length,
                             )}{' '}
-                            de {profesionalesFiltrados.length} resultados
+                            de {profesionales.length} resultados
                         </p>
 
                         <div

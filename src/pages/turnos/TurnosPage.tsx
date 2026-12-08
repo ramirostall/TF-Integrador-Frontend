@@ -16,8 +16,11 @@ import {
 import { obtenerMensajeError } from '../../utils/errores'
 import { type ColumnaCsv, exportarCsv } from '../../utils/exportar'
 import { formatearHora, nombreCompleto } from '../../utils/formato'
+import { useDebounce } from '../../hooks/useDebounce'
 
 const ELEMENTOS_POR_PAGINA = 10
+// El backend responde 400 si la búsqueda supera este largo.
+const LARGO_MAXIMO_BUSQUEDA = 100
 
 export function TurnosPage() {
     const rol = obtenerUsuarioGuardado()?.rol
@@ -30,11 +33,18 @@ export function TurnosPage() {
     const [pacientes, setPacientes] = useState<Paciente[]>([])
     const [error, setError] = useState('')
     const [mensaje, setMensaje] = useState('')
-    const [cargando, setCargando] = useState(true)
+    // true mientras se recarga por un cambio en los selects de filtros.
+    const [recargando, setRecargando] = useState(false)
     const [procesandoId, setProcesandoId] = useState<number | null>(null)
     const [busqueda, setBusqueda] = useState('')
+    // Término al que corresponde la lista mostrada; null hasta la primera respuesta.
+    const [terminoCargado, setTerminoCargado] = useState<string | null>(null)
     const [filtros, setFiltros] = useState<FiltrosTurnos>({})
     const [paginaActual, setPaginaActual] = useState(1)
+
+    // La búsqueda la resuelve el backend, recién cuando el usuario deja de
+    // tipear. Los selects de filtros no pasan por el debounce.
+    const terminoDebounced = useDebounce(busqueda.trim())
 
     useEffect(() => {
         if (!esAdmin) return
@@ -65,8 +75,16 @@ export function TurnosPage() {
 
         async function cargarTurnos() {
             try {
-                const datos = await listarTurnos(filtros)
-                if (vigente) setTurnos(datos)
+                // La búsqueda viaja junto con los filtros en el mismo GET;
+                // undefined hace que axios no mande `busqueda`.
+                const datos = await listarTurnos({
+                    ...filtros,
+                    busqueda: terminoDebounced || undefined,
+                })
+                if (vigente) {
+                    setTurnos(datos)
+                    setError('')
+                }
             } catch (error) {
                 if (vigente) {
                     setError(
@@ -77,7 +95,10 @@ export function TurnosPage() {
                     )
                 }
             } finally {
-                if (vigente) setCargando(false)
+                if (vigente) {
+                    setTerminoCargado(terminoDebounced)
+                    setRecargando(false)
+                }
             }
         }
 
@@ -86,40 +107,23 @@ export function TurnosPage() {
         return () => {
             vigente = false
         }
-    }, [filtros])
+    }, [filtros, terminoDebounced])
 
-    const turnosFiltrados = useMemo(() => {
-        const termino = busqueda.trim().toLowerCase()
-
-        if (!termino) {
-            return turnos
-        }
-
-        return turnos.filter((turno) =>
-            [
-                nombreCompleto(turno.profesional),
-                turno.profesional?.especialidad ?? '',
-                nombreCompleto(turno.paciente),
-                turno.motivo ?? '',
-                turno.estado,
-                turno.fecha,
-            ]
-                .map((valor) => valor.toLowerCase())
-                .some((valor) => valor.includes(termino)),
-        )
-    }, [turnos, busqueda])
+    const cargandoInicial = terminoCargado === null
+    const cargando = cargandoInicial || recargando
+    const buscando = !cargandoInicial && busqueda.trim() !== terminoCargado
 
     const totalPaginas = Math.max(
         1,
-        Math.ceil(turnosFiltrados.length / ELEMENTOS_POR_PAGINA),
+        Math.ceil(turnos.length / ELEMENTOS_POR_PAGINA),
     )
 
     const paginaSegura = Math.min(paginaActual, totalPaginas)
 
     const turnosPaginados = useMemo(() => {
         const inicio = (paginaSegura - 1) * ELEMENTOS_POR_PAGINA
-        return turnosFiltrados.slice(inicio, inicio + ELEMENTOS_POR_PAGINA)
-    }, [turnosFiltrados, paginaSegura])
+        return turnos.slice(inicio, inicio + ELEMENTOS_POR_PAGINA)
+    }, [turnos, paginaSegura])
 
     async function handleCancelarTurno(turno: Turno) {
         if (!window.confirm('¿Seguro que querés cancelar este turno?')) return
@@ -151,7 +155,7 @@ export function TurnosPage() {
 
     function handleCambiarFiltro(campo: keyof FiltrosTurnos, valor: string) {
         setPaginaActual(1)
-        setCargando(true)
+        setRecargando(true)
         setError('')
         setFiltros((actual) => {
             const siguiente = { ...actual }
@@ -194,7 +198,7 @@ export function TurnosPage() {
             { titulo: 'Motivo', valor: (t) => t.motivo },
             { titulo: 'Estado', valor: (t) => t.estado },
         ]
-        exportarCsv('turnos', turnosFiltrados, columnas)
+        exportarCsv('turnos', turnos, columnas)
     }
 
     return (
@@ -283,12 +287,17 @@ export function TurnosPage() {
                 </div>
             )}
 
-            {!cargando && turnos.length > 0 && (
+            {!cargandoInicial && (
                 <div style={{ marginBottom: '12px' }}>
                     <input
                         type="search"
-                        placeholder="Buscar por profesional, paciente, motivo o estado..."
+                        placeholder={
+                            rol === 'PACIENTE'
+                                ? 'Buscar por profesional, especialidad, motivo, estado o fecha...'
+                                : 'Buscar por profesional, paciente, especialidad, motivo, estado o fecha...'
+                        }
                         value={busqueda}
+                        maxLength={LARGO_MAXIMO_BUSQUEDA}
                         onChange={(e) => {
                             setBusqueda(e.target.value)
                             setPaginaActual(1)
@@ -296,9 +305,14 @@ export function TurnosPage() {
                         aria-label="Buscar turnos"
                         style={{ maxWidth: '400px' }}
                     />
-                    <button type="button" onClick={handleExportar}>
+                    <button
+                        type="button"
+                        disabled={turnos.length === 0}
+                        onClick={handleExportar}
+                    >
                         Exportar CSV
                     </button>
+                    {buscando && <span aria-live="polite"> Buscando...</span>}
                 </div>
             )}
 
@@ -313,15 +327,16 @@ export function TurnosPage() {
             {cargando ? (
                 <p>Cargando turnos...</p>
             ) : turnos.length === 0 ? (
-                !error && (
+                !error &&
+                (terminoCargado ? (
+                    <p>No se encontraron turnos para «{terminoCargado}».</p>
+                ) : (
                     <p>
                         {hayFiltros
                             ? 'No hay turnos con esos filtros.'
                             : 'No hay turnos registrados.'}
                     </p>
-                )
-            ) : turnosFiltrados.length === 0 ? (
-                <p>No se encontraron turnos con ese criterio de búsqueda.</p>
+                ))
             ) : (
                 <>
                     <table>
@@ -407,9 +422,9 @@ export function TurnosPage() {
                             {(paginaSegura - 1) * ELEMENTOS_POR_PAGINA + 1} -{' '}
                             {Math.min(
                                 paginaSegura * ELEMENTOS_POR_PAGINA,
-                                turnosFiltrados.length,
+                                turnos.length,
                             )}{' '}
-                            de {turnosFiltrados.length} resultados
+                            de {turnos.length} resultados
                         </p>
 
                         <div

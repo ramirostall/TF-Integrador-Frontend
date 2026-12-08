@@ -619,7 +619,30 @@ export const handlers = [
         })
     }),
 
-    http.get('*/profesionales', () => HttpResponse.json(profesionalesFixture)),
+    http.get('*/profesionales', ({ request }) => {
+        const termino = terminoBusqueda(request)
+        if (!termino) {
+            return HttpResponse.json(profesionalesFixture)
+        }
+        // Mismo criterio que el backend: ILIKE sobre nombre, apellido, nombre
+        // completo y especialidad; para ADMIN también dni, teléfono y
+        // matrícula (el fixture es la vista de ADMIN). Id exacto si es numérico.
+        return HttpResponse.json(
+            profesionalesFixture.filter(
+                (p) =>
+                    contiene(
+                        termino,
+                        p.nombre,
+                        p.apellido,
+                        `${p.nombre} ${p.apellido}`,
+                        p.especialidad,
+                        p.dni,
+                        p.telefono,
+                        p.matricula,
+                    ) || String(p.id) === termino,
+            ),
+        )
+    }),
     http.get('*/profesionales/:id', ({ params }) => {
         const id = Number(params.id)
         const profesional = profesionalesFixture.find((p) => p.id === id)
@@ -650,12 +673,33 @@ export const handlers = [
         const params = new URL(request.url).searchParams
         const estado = params.get('estado')
         const profesionalId = params.get('profesionalId')
+        const pacienteId = params.get('pacienteId')
+        const fecha = params.get('fecha')
+        const termino = terminoBusqueda(request)
+        // Mismo criterio que el backend: los filtros exactos se combinan con
+        // la búsqueda ILIKE sobre motivo, estado, fecha, paciente y
+        // profesional (más el id exacto si es numérico).
         return HttpResponse.json(
             turnosFixture.filter(
                 (t) =>
                     (!estado || t.estado === estado) &&
                     (!profesionalId ||
-                        t.profesionalId === Number(profesionalId)),
+                        t.profesionalId === Number(profesionalId)) &&
+                    (!pacienteId || t.pacienteId === Number(pacienteId)) &&
+                    (!fecha || t.fecha === fecha) &&
+                    (!termino ||
+                        contiene(
+                            termino,
+                            t.motivo,
+                            t.estado,
+                            t.fecha,
+                            t.paciente?.nombre,
+                            t.paciente?.apellido,
+                            t.profesional?.nombre,
+                            t.profesional?.apellido,
+                            t.profesional?.especialidad,
+                        ) ||
+                        String(t.id) === termino),
             ),
         )
     }),

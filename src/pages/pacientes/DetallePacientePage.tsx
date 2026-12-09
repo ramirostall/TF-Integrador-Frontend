@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
+    desactivarPaciente,
     eliminarPaciente,
     modificarPaciente,
     obtenerPacientePorId,
+    reactivarPaciente,
 } from '../../services/pacienteService'
 import type { Paciente } from '../../types/paciente'
 import { obtenerMensajeError } from '../../utils/errores'
@@ -19,6 +21,7 @@ export function DetallePacientePage() {
     const [cargando, setCargando] = useState(true)
     const [guardando, setGuardando] = useState(false)
     const [eliminando, setEliminando] = useState(false)
+    const [cambiandoEstado, setCambiandoEstado] = useState(false)
 
     useEffect(() => {
         async function cargarPaciente() {
@@ -98,6 +101,38 @@ export function DetallePacientePage() {
         }
     }
 
+    async function handleCambiarEstado() {
+        if (!paciente) return
+
+        const activo = paciente.usuario?.activo ?? true
+
+        setError('')
+        setMensaje('')
+        setCambiandoEstado(true)
+
+        try {
+            const actualizado = activo
+                ? await desactivarPaciente(paciente.id)
+                : await reactivarPaciente(paciente.id)
+
+            setPaciente(actualizado)
+            setMensaje(
+                activo
+                    ? 'Paciente desactivado: no podrá iniciar sesión, pero se conserva su historial.'
+                    : 'Paciente reactivado correctamente.',
+            )
+        } catch (error) {
+            setError(
+                obtenerMensajeError(
+                    error,
+                    'No se pudo cambiar el estado del paciente.',
+                ),
+            )
+        } finally {
+            setCambiandoEstado(false)
+        }
+    }
+
     if (cargando) {
         return <p>Cargando paciente...</p>
     }
@@ -118,6 +153,10 @@ export function DetallePacientePage() {
             <h1>Paciente {paciente.id}</h1>
 
             <p>Email: {paciente.usuario?.email ?? '-'}</p>
+            <p>
+                Estado:{' '}
+                {paciente.usuario?.activo === false ? 'Inactivo' : 'Activo'}
+            </p>
 
             <form onSubmit={handleSubmit}>
                 <label>
@@ -232,6 +271,15 @@ export function DetallePacientePage() {
             </form>
 
             <div className="acciones">
+                <button
+                    type="button"
+                    onClick={handleCambiarEstado}
+                    disabled={cambiandoEstado}
+                >
+                    {paciente.usuario?.activo === false
+                        ? 'Reactivar paciente'
+                        : 'Desactivar paciente'}
+                </button>
                 <button
                     type="button"
                     onClick={handleEliminar}

@@ -193,10 +193,13 @@ export function DetalleUsuarioPage() {
                             onChange={(event) =>
                                 setActivo(event.target.checked)
                             }
+                            disabled={esCuentaPropia}
                         />{' '}
                         Activo
                     </span>
                 </label>
+
+                {esCuentaPropia && <p>No podés desactivar tu propia cuenta.</p>}
 
                 {error && (
                     <p role="alert" className="mensaje-error">
@@ -211,15 +214,17 @@ export function DetalleUsuarioPage() {
                 </button>
             </form>
 
-            <p>
-                <button
-                    type="button"
-                    onClick={handleCambiarEstado}
-                    disabled={procesando}
-                >
-                    {usuario.activo ? 'Desactivar' : 'Reactivar'}
-                </button>
-            </p>
+            {!esCuentaPropia && (
+                <p>
+                    <button
+                        type="button"
+                        onClick={handleCambiarEstado}
+                        disabled={procesando}
+                    >
+                        {usuario.activo ? 'Desactivar' : 'Reactivar'}
+                    </button>
+                </p>
+            )}
 
             <p>
                 <Link to="/usuarios">Volver a usuarios</Link>

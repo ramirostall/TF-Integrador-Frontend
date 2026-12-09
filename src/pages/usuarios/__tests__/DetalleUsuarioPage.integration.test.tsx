@@ -143,6 +143,20 @@ describe('DetalleUsuarioPage', () => {
         })
     })
 
+    it('no permite desactivar la cuenta propia', async () => {
+        iniciarSesionComo('ADMIN', 1)
+        renderPage('1')
+        await screen.findByLabelText('Email')
+
+        expect(
+            screen.queryByRole('button', { name: 'Desactivar' }),
+        ).not.toBeInTheDocument()
+        expect(screen.getByRole('checkbox', { name: 'Activo' })).toBeDisabled()
+        expect(
+            screen.getByText('No podés desactivar tu propia cuenta.'),
+        ).toBeInTheDocument()
+    })
+
     it('cambia el estado del usuario', async () => {
         const user = userEvent.setup()
         renderPage('1')

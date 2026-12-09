@@ -27,4 +27,6 @@ export interface ActualizarUsuario {
     email?: string
     password?: string
     activo?: boolean
+    /** Obligatoria al cambiar el email o la contraseña de la propia cuenta. */
+    passwordActual?: string
 }

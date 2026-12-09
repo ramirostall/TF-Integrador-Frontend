@@ -48,7 +48,9 @@ describe('DetalleUsuarioPage', () => {
         )
 
         expect(
-            await screen.findByText('Usuario actualizado correctamente.'),
+            await screen.findByText(
+                /Se envió un email a editado@test.com para confirmar la nueva dirección/,
+            ),
         ).toBeInTheDocument()
         expect(receivedBody).toEqual({
             email: 'editado@test.com',

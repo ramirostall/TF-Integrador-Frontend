@@ -74,7 +74,11 @@ export function MiCuentaPage() {
             setPassword('')
             setPasswordActual('')
             localStorage.setItem('usuario', JSON.stringify(actualizado))
-            setMensaje('Cuenta actualizada correctamente.')
+            setMensaje(
+                datos.email !== undefined
+                    ? `Cuenta actualizada. Te enviamos un email a ${actualizado.email} para confirmar la nueva dirección: hasta confirmarla no vas a poder iniciar sesión.`
+                    : 'Cuenta actualizada correctamente.',
+            )
         } catch (error) {
             setError(
                 obtenerMensajeError(error, 'No se pudo actualizar la cuenta.'),

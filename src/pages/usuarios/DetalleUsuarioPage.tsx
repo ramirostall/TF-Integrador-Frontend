@@ -76,7 +76,11 @@ export function DetalleUsuarioPage() {
             setActivo(actualizado.activo)
             setPassword('')
             setPasswordActual('')
-            setMensaje('Usuario actualizado correctamente.')
+            setMensaje(
+                cambiaEmail
+                    ? `Usuario actualizado. Se envió un email a ${actualizado.email} para confirmar la nueva dirección: hasta confirmarla no va a poder iniciar sesión.`
+                    : 'Usuario actualizado correctamente.',
+            )
         } catch (error) {
             setError(
                 obtenerMensajeError(error, 'No se pudo actualizar el usuario.'),

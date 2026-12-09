@@ -77,6 +77,32 @@ describe('MiCuentaPage', () => {
         expect(screen.getByLabelText('Contraseña actual')).toHaveValue('')
     })
 
+    it('avisa que hay que confirmar el nuevo email', async () => {
+        const user = userEvent.setup()
+        renderPage()
+
+        const email = await screen.findByLabelText('Email')
+        await user.clear(email)
+        await user.type(email, 'nuevo@test.com')
+        await user.type(
+            screen.getByLabelText('Contraseña actual'),
+            'Password123',
+        )
+        await user.click(
+            screen.getByRole('button', { name: 'Guardar cambios' }),
+        )
+
+        expect(
+            await screen.findByText(
+                /Te enviamos un email a nuevo@test.com para confirmar la nueva dirección/,
+            ),
+        ).toBeInTheDocument()
+        expect(receivedBody).toEqual({
+            email: 'nuevo@test.com',
+            passwordActual: 'Password123',
+        })
+    })
+
     it('muestra el error del backend si la contraseña actual es incorrecta', async () => {
         server.use(
             http.put('*/usuarios/:id', () =>

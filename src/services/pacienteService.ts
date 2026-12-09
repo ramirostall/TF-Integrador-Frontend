@@ -47,6 +47,16 @@ export async function modificarPaciente(
     return respuesta.data
 }
 
+export async function desactivarPaciente(id: number): Promise<Paciente> {
+    const respuesta = await api.patch<Paciente>(`/pacientes/${id}/desactivar`)
+    return respuesta.data
+}
+
+export async function reactivarPaciente(id: number): Promise<Paciente> {
+    const respuesta = await api.patch<Paciente>(`/pacientes/${id}/reactivar`)
+    return respuesta.data
+}
+
 export async function eliminarPaciente(id: number): Promise<void> {
     await api.delete(`/pacientes/${id}`)
 }

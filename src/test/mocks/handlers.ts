@@ -160,6 +160,26 @@ export const handlers = [
             pacientesFixture.find((p) => p.id === id) || pacientesFixture[0]
         return HttpResponse.json({ ...base, ...body, id })
     }),
+    http.patch('*/pacientes/:id/desactivar', ({ params }) => {
+        const id = Number(params.id)
+        const base =
+            pacientesFixture.find((p) => p.id === id) || pacientesFixture[0]!
+        return HttpResponse.json({
+            ...base,
+            id,
+            usuario: { ...base.usuario!, activo: false },
+        })
+    }),
+    http.patch('*/pacientes/:id/reactivar', ({ params }) => {
+        const id = Number(params.id)
+        const base =
+            pacientesFixture.find((p) => p.id === id) || pacientesFixture[0]!
+        return HttpResponse.json({
+            ...base,
+            id,
+            usuario: { ...base.usuario!, activo: true },
+        })
+    }),
     http.delete(
         '*/pacientes/:id',
         () => new HttpResponse(null, { status: 204 }),

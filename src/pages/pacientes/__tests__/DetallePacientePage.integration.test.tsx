@@ -126,4 +126,47 @@ describe('DetallePacientePage', () => {
         renderPage('999')
         expect(await screen.findByText('No existe')).toBeInTheDocument()
     })
+
+    it('desactiva y reactiva al paciente', async () => {
+        const user = userEvent.setup()
+        renderPage('10')
+
+        expect(await screen.findByText('Estado: Activo')).toBeInTheDocument()
+
+        await user.click(
+            screen.getByRole('button', { name: 'Desactivar paciente' }),
+        )
+        expect(
+            await screen.findByText(/Paciente desactivado/),
+        ).toBeInTheDocument()
+        expect(screen.getByText('Estado: Inactivo')).toBeInTheDocument()
+
+        await user.click(
+            screen.getByRole('button', { name: 'Reactivar paciente' }),
+        )
+        expect(
+            await screen.findByText('Paciente reactivado correctamente.'),
+        ).toBeInTheDocument()
+        expect(screen.getByText('Estado: Activo')).toBeInTheDocument()
+    })
+
+    it('muestra el 409 al eliminar un paciente con historial', async () => {
+        const mensaje =
+            'No se puede eliminar el paciente porque tiene turnos o estudios asociados. Podés desactivarlo en su lugar'
+        server.use(
+            http.delete('*/pacientes/:id', () =>
+                HttpResponse.json({ mensaje }, { status: 409 }),
+            ),
+        )
+        vi.spyOn(window, 'confirm').mockReturnValue(true)
+
+        const user = userEvent.setup()
+        renderPage('10')
+
+        await user.click(
+            await screen.findByRole('button', { name: 'Eliminar paciente' }),
+        )
+
+        expect(await screen.findByText(mensaje)).toBeInTheDocument()
+    })
 })

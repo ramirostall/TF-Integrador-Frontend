@@ -2,12 +2,14 @@ import type { AxiosResponse } from 'axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../api'
 import {
+    desactivarPaciente,
     eliminarPaciente,
     listarPacientes,
     modificarMiPerfil,
     modificarPaciente,
     obtenerMiPerfil,
     obtenerPacientePorId,
+    reactivarPaciente,
     registrarPaciente,
 } from '../pacienteService'
 
@@ -17,6 +19,7 @@ vi.mock('../api', () => ({
         post: vi.fn(),
         put: vi.fn(),
         delete: vi.fn(),
+        patch: vi.fn(),
     },
 }))
 
@@ -110,6 +113,18 @@ describe('pacienteService', () => {
 
         await expect(modificarPaciente(1, payload)).resolves.toEqual(data)
         expect(mockedApi.put).toHaveBeenCalledWith('/pacientes/1', payload)
+    })
+
+    it('desactivarPaciente hace PATCH /pacientes/:id/desactivar', async () => {
+        mockedApi.patch.mockResolvedValue(response(pacienteBase))
+        await expect(desactivarPaciente(1)).resolves.toEqual(pacienteBase)
+        expect(mockedApi.patch).toHaveBeenCalledWith('/pacientes/1/desactivar')
+    })
+
+    it('reactivarPaciente hace PATCH /pacientes/:id/reactivar', async () => {
+        mockedApi.patch.mockResolvedValue(response(pacienteBase))
+        await expect(reactivarPaciente(1)).resolves.toEqual(pacienteBase)
+        expect(mockedApi.patch).toHaveBeenCalledWith('/pacientes/1/reactivar')
     })
 
     it('eliminarPaciente hace DELETE /pacientes/:id', async () => {

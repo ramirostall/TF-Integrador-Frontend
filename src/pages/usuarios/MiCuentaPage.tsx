@@ -8,6 +8,7 @@ export function MiCuentaPage() {
     const [usuario, setUsuario] = useState<Usuario | null>(null)
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
+    const [passwordActual, setPasswordActual] = useState('')
     const [error, setError] = useState('')
     const [mensaje, setMensaje] = useState('')
     const [cargando, setCargando] = useState(true)
@@ -55,6 +56,15 @@ export function MiCuentaPage() {
             return
         }
 
+        if (!passwordActual) {
+            setError(
+                'Ingresá tu contraseña actual para cambiar el email o la contraseña.',
+            )
+            return
+        }
+
+        datos.passwordActual = passwordActual
+
         setGuardando(true)
 
         try {
@@ -62,6 +72,7 @@ export function MiCuentaPage() {
             setUsuario(actualizado)
             setEmail(actualizado.email)
             setPassword('')
+            setPasswordActual('')
             localStorage.setItem('usuario', JSON.stringify(actualizado))
             setMensaje('Cuenta actualizada correctamente.')
         } catch (error) {
@@ -110,6 +121,19 @@ export function MiCuentaPage() {
                         minLength={8}
                         maxLength={72}
                         placeholder="Dejar vacío para no cambiarla"
+                    />
+                </label>
+
+                <label>
+                    Contraseña actual
+                    <input
+                        type="password"
+                        value={passwordActual}
+                        onChange={(event) =>
+                            setPasswordActual(event.target.value)
+                        }
+                        autoComplete="current-password"
+                        placeholder="Necesaria para cambiar email o contraseña"
                     />
                 </label>
 

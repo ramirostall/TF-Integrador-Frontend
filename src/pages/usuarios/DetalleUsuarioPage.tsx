@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { obtenerUsuarioGuardado } from '../../services/authService'
 import {
     desactivarUsuario,
     modificarUsuario,
@@ -16,6 +17,7 @@ export function DetalleUsuarioPage() {
     const [usuario, setUsuario] = useState<Usuario | null>(null)
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
+    const [passwordActual, setPasswordActual] = useState('')
     const [activo, setActivo] = useState(true)
     const [error, setError] = useState('')
     const [mensaje, setMensaje] = useState('')
@@ -49,19 +51,31 @@ export function DetalleUsuarioPage() {
 
         setError('')
         setMensaje('')
+
+        const cambiaEmail = email !== usuario.email
+
+        if (esCuentaPropia && (cambiaEmail || password) && !passwordActual) {
+            setError(
+                'Ingresá tu contraseña actual para cambiar el email o la contraseña de tu cuenta.',
+            )
+            return
+        }
+
         setGuardando(true)
 
         try {
             const actualizado = await modificarUsuario(usuario.id, {
-                email,
                 activo,
+                ...(cambiaEmail ? { email } : {}),
                 ...(password ? { password } : {}),
+                ...(esCuentaPropia && passwordActual ? { passwordActual } : {}),
             })
 
             setUsuario(actualizado)
             setEmail(actualizado.email)
             setActivo(actualizado.activo)
             setPassword('')
+            setPasswordActual('')
             setMensaje('Usuario actualizado correctamente.')
         } catch (error) {
             setError(
@@ -102,6 +116,8 @@ export function DetalleUsuarioPage() {
             setProcesando(false)
         }
     }
+
+    const esCuentaPropia = obtenerUsuarioGuardado()?.id === usuario?.id
 
     if (cargando) {
         return <p>Cargando usuario...</p>
@@ -149,6 +165,21 @@ export function DetalleUsuarioPage() {
                         placeholder="Dejar vacío para no cambiarla"
                     />
                 </label>
+
+                {esCuentaPropia && (
+                    <label>
+                        Contraseña actual
+                        <input
+                            type="password"
+                            value={passwordActual}
+                            onChange={(event) =>
+                                setPasswordActual(event.target.value)
+                            }
+                            autoComplete="current-password"
+                            placeholder="Necesaria para cambiar tu email o contraseña"
+                        />
+                    </label>
+                )}
 
                 <label>
                     <span>

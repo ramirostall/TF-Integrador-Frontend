@@ -47,4 +47,5 @@ export interface ActualizarAgenda {
 export interface FiltrosAgenda {
     profesionalId?: number
     activo?: boolean
+    busqueda?: string
 }

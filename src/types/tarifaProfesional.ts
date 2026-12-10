@@ -50,4 +50,5 @@ export interface FiltrosTarifaProfesional {
     profesionalId?: number
     tipoEspacio?: TipoEspacio
     vigente?: boolean
+    busqueda?: string
 }

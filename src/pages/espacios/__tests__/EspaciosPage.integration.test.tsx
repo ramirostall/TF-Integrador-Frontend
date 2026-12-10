@@ -1,10 +1,13 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { server } from '../../../test/mocks/server'
 import { EspaciosPage } from '../EspaciosPage'
+
+// Query string de cada GET /espacios que sale de la página.
+let pedidos: string[] = []
 
 function renderPage() {
     return render(
@@ -25,6 +28,20 @@ describe('EspaciosPage', () => {
                 activo: true,
             }),
         )
+        pedidos = []
+        server.events.on('request:start', ({ request }) => {
+            const url = new URL(request.url)
+            if (
+                request.method === 'GET' &&
+                url.pathname.endsWith('/espacios')
+            ) {
+                pedidos.push(url.search)
+            }
+        })
+    })
+
+    afterEach(() => {
+        server.events.removeAllListeners()
     })
 
     it('carga y muestra el listado de espacios', async () => {
@@ -35,16 +52,61 @@ describe('EspaciosPage', () => {
         expect(screen.getByText('Consultorio Atras')).toBeInTheDocument()
     })
 
-    it('filtra espacios por busqueda', async () => {
+    it('busca en el backend por nombre o id', async () => {
         const user = userEvent.setup()
         renderPage()
         await screen.findByText('Gimnasio Adelante')
 
-        const input = screen.getByPlaceholderText(/Buscar por ID/)
+        const input = screen.getByLabelText('Buscar espacios')
         await user.type(input, 'Consultorio')
 
+        await waitFor(() =>
+            expect(
+                screen.queryByText('Gimnasio Adelante'),
+            ).not.toBeInTheDocument(),
+        )
         expect(screen.getByText('Consultorio Atras')).toBeInTheDocument()
-        expect(screen.queryByText('Gimnasio Adelante')).not.toBeInTheDocument()
+
+        await user.clear(input)
+        await user.type(input, '1')
+
+        await waitFor(() =>
+            expect(
+                screen.queryByText('Consultorio Atras'),
+            ).not.toBeInTheDocument(),
+        )
+        expect(screen.getByText('Gimnasio Adelante')).toBeInTheDocument()
+    })
+
+    it('espera 300 ms sin tipear y hace una sola petición', async () => {
+        const user = userEvent.setup()
+        renderPage()
+        await screen.findByText('Gimnasio Adelante')
+        expect(pedidos).toEqual([''])
+
+        await user.type(screen.getByLabelText('Buscar espacios'), 'sala')
+        // Mientras se tipea todavía no salió ninguna búsqueda.
+        expect(pedidos).toEqual([''])
+
+        await waitFor(() => expect(pedidos).toEqual(['', '?busqueda=sala']))
+    })
+
+    it('filtra por tipo con el select', async () => {
+        const user = userEvent.setup()
+        renderPage()
+        await screen.findByText('Gimnasio Adelante')
+
+        await user.selectOptions(
+            screen.getByLabelText('Tipo de espacio'),
+            'CONSULTORIO',
+        )
+
+        await waitFor(() =>
+            expect(
+                screen.queryByText('Gimnasio Adelante'),
+            ).not.toBeInTheDocument(),
+        )
+        expect(screen.getByText('Consultorio Atras')).toBeInTheDocument()
     })
 
     it('desactiva un espacio y actualiza la fila', async () => {

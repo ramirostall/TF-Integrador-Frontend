@@ -276,7 +276,64 @@ export const handlers = [
         })
     }),
 
-    http.get('*/agendas', () => HttpResponse.json(agendasFixture)),
+    http.get('*/agendas', ({ request }) => {
+        const url = new URL(request.url)
+        const profesionalId = url.searchParams.get('profesionalId')
+        const activo = url.searchParams.get('activo')
+        const diaSemana = url.searchParams.get('diaSemana')
+        const termino = terminoBusqueda(request)
+
+        const diasValidos = [
+            'LUNES',
+            'MARTES',
+            'MIERCOLES',
+            'JUEVES',
+            'VIERNES',
+            'SABADO',
+            'DOMINGO',
+        ]
+
+        if (diaSemana && !diasValidos.includes(diaSemana)) {
+            return HttpResponse.json(
+                { mensaje: 'diaSemana inválido' },
+                { status: 400 },
+            )
+        }
+
+        let resultado = [...agendasFixture]
+
+        if (profesionalId) {
+            resultado = resultado.filter(
+                (agenda) => agenda.profesionalId === Number(profesionalId),
+            )
+        }
+        if (activo !== null) {
+            resultado = resultado.filter(
+                (agenda) => agenda.activo === (activo === 'true'),
+            )
+        }
+        if (diaSemana) {
+            resultado = resultado.filter(
+                (agenda) => agenda.diaSemana === diaSemana,
+            )
+        }
+        if (termino) {
+            resultado = resultado.filter(
+                (agenda) =>
+                    contiene(
+                        termino,
+                        agenda.profesional.nombre,
+                        agenda.profesional.apellido,
+                        agenda.profesional.especialidad,
+                        agenda.profesional.matricula,
+                    ) ||
+                    String(agenda.id) === termino ||
+                    String(agenda.profesionalId) === termino,
+            )
+        }
+
+        return HttpResponse.json(resultado)
+    }),
     http.get('*/agendas/profesional/:profesionalId', ({ params }) => {
         const profesionalId = Number(params.profesionalId)
         return HttpResponse.json(
@@ -331,6 +388,7 @@ export const handlers = [
         const activo = url.searchParams.get('activo')
         const tipo = url.searchParams.get('tipo')
         const ubicacion = url.searchParams.get('ubicacion')
+        const termino = terminoBusqueda(request)
 
         let resultado = [...espaciosFixture]
 
@@ -345,6 +403,13 @@ export const handlers = [
         if (ubicacion) {
             resultado = resultado.filter(
                 (espacio) => espacio.ubicacion === ubicacion,
+            )
+        }
+        if (termino) {
+            resultado = resultado.filter(
+                (espacio) =>
+                    contiene(termino, espacio.nombre) ||
+                    String(espacio.id) === termino,
             )
         }
 
@@ -472,6 +537,7 @@ export const handlers = [
         const profesionalId = url.searchParams.get('profesionalId')
         const tipoEspacio = url.searchParams.get('tipoEspacio')
         const vigente = url.searchParams.get('vigente')
+        const termino = terminoBusqueda(request)
 
         let resultado = [...tarifasProfesionalFixture]
 
@@ -494,6 +560,20 @@ export const handlers = [
                 vigente === 'true'
                     ? t.fechaHasta === null
                     : t.fechaHasta !== null,
+            )
+        }
+        if (termino) {
+            resultado = resultado.filter(
+                (t) =>
+                    contiene(
+                        termino,
+                        t.especialidad,
+                        t.profesional?.nombre,
+                        t.profesional?.apellido,
+                        t.profesional?.especialidad,
+                    ) ||
+                    String(t.id) === termino ||
+                    String(t.profesionalId) === termino,
             )
         }
 

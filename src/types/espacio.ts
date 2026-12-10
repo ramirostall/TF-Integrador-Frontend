@@ -30,6 +30,7 @@ export interface FiltrosEspacio {
     activo?: boolean
     tipo?: TipoEspacio
     ubicacion?: UbicacionEspacio
+    busqueda?: string
 }
 
 export interface ProfesionalResumido {

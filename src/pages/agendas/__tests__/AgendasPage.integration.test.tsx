@@ -1,11 +1,14 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { agendasFixture } from '../../../test/mocks/fixtures'
 import { server } from '../../../test/mocks/server'
 import { AgendasPage } from '../AgendasPage'
+
+// Query string de cada GET /agendas que sale de la página.
+let pedidos: string[] = []
 
 function renderPage() {
     return render(
@@ -26,31 +29,224 @@ describe('AgendasPage', () => {
                 activo: true,
             }),
         )
+        pedidos = []
+        server.events.on('request:start', ({ request }) => {
+            const url = new URL(request.url)
+            if (request.method === 'GET' && url.pathname.endsWith('/agendas')) {
+                pedidos.push(url.search)
+            }
+        })
+    })
+
+    afterEach(() => {
+        server.events.removeAllListeners()
     })
 
     it('carga y muestra el listado de agendas', async () => {
         renderPage()
 
         expect(screen.getByText('Cargando agendas...')).toBeInTheDocument()
-        expect(await screen.findByText('LUNES')).toBeInTheDocument()
-        expect(screen.getByText('MIERCOLES')).toBeInTheDocument()
+        expect(
+            await screen.findByRole('cell', { name: 'LUNES' }),
+        ).toBeInTheDocument()
+        expect(
+            screen.getByRole('cell', { name: 'MIERCOLES' }),
+        ).toBeInTheDocument()
         expect(screen.getAllByText(/Lopez, Ana/)).toHaveLength(1)
     })
 
-    it('filtra agendas por día y por matrícula', async () => {
+    it('busca en el backend por profesional, matrícula o id', async () => {
+        // Profesionales distintos para poder filtrar por texto y por id.
+        const agendas = [
+            {
+                ...agendasFixture[0],
+                id: 1,
+                profesionalId: 1,
+                diaSemana: 'LUNES',
+                profesional: {
+                    ...agendasFixture[0].profesional,
+                    id: 1,
+                    nombre: 'Ana',
+                    apellido: 'Lopez',
+                    matricula: 'AAA',
+                },
+            },
+            {
+                ...agendasFixture[0],
+                id: 2,
+                profesionalId: 2,
+                diaSemana: 'MIERCOLES',
+                profesional: {
+                    ...agendasFixture[0].profesional,
+                    id: 2,
+                    nombre: 'Beto',
+                    apellido: 'Diaz',
+                    matricula: 'BBB',
+                },
+            },
+        ]
+        server.use(
+            http.get('*/agendas', ({ request }) => {
+                const t = (
+                    new URL(request.url).searchParams.get('busqueda') ?? ''
+                )
+                    .trim()
+                    .toLowerCase()
+                return HttpResponse.json(
+                    !t
+                        ? agendas
+                        : agendas.filter(
+                              (a) =>
+                                  a.profesional.nombre
+                                      .toLowerCase()
+                                      .includes(t) ||
+                                  a.profesional.apellido
+                                      .toLowerCase()
+                                      .includes(t) ||
+                                  a.profesional.especialidad
+                                      .toLowerCase()
+                                      .includes(t) ||
+                                  a.profesional.matricula
+                                      .toLowerCase()
+                                      .includes(t) ||
+                                  String(a.id) === t ||
+                                  String(a.profesionalId) === t,
+                          ),
+                )
+            }),
+        )
+
         const user = userEvent.setup()
         renderPage()
-        await screen.findByText('LUNES')
+        await screen.findByRole('cell', { name: 'LUNES' })
 
-        const input = screen.getByPlaceholderText(/Buscar por ID/)
-        await user.type(input, 'MIERCOLES')
-        expect(screen.getByText('MIERCOLES')).toBeInTheDocument()
-        expect(screen.queryByText('LUNES')).not.toBeInTheDocument()
+        const input = screen.getByLabelText('Buscar agendas')
+
+        await user.type(input, 'Diaz')
+        await waitFor(() =>
+            expect(
+                screen.queryByRole('cell', { name: 'LUNES' }),
+            ).not.toBeInTheDocument(),
+        )
+        expect(
+            screen.getByRole('cell', { name: 'MIERCOLES' }),
+        ).toBeInTheDocument()
 
         await user.clear(input)
-        await user.type(input, 'MP-1234')
-        expect(screen.getByText('LUNES')).toBeInTheDocument()
-        expect(screen.getByText('MIERCOLES')).toBeInTheDocument()
+        await user.type(input, '1')
+        await waitFor(() =>
+            expect(
+                screen.queryByRole('cell', { name: 'MIERCOLES' }),
+            ).not.toBeInTheDocument(),
+        )
+        expect(screen.getByRole('cell', { name: 'LUNES' })).toBeInTheDocument()
+    })
+
+    it('espera 300 ms sin tipear y hace una sola petición', async () => {
+        const user = userEvent.setup()
+        renderPage()
+        await screen.findByRole('cell', { name: 'LUNES' })
+        expect(pedidos).toEqual([''])
+
+        await user.type(screen.getByLabelText('Buscar agendas'), 'cardiologia')
+        // Mientras se tipea todavía no salió ninguna búsqueda.
+        expect(pedidos).toEqual([''])
+
+        await waitFor(() =>
+            expect(pedidos).toEqual(['', '?busqueda=cardiologia']),
+        )
+    })
+
+    it('borrar el texto restaura el listado completo', async () => {
+        const user = userEvent.setup()
+        renderPage()
+        await screen.findByRole('cell', { name: 'LUNES' })
+
+        const input = screen.getByLabelText('Buscar agendas')
+        await user.type(input, 'zzz')
+        await waitFor(() =>
+            expect(
+                screen.queryByRole('cell', { name: 'LUNES' }),
+            ).not.toBeInTheDocument(),
+        )
+
+        await user.clear(input)
+        await waitFor(() =>
+            expect(
+                screen.getByRole('cell', { name: 'LUNES' }),
+            ).toBeInTheDocument(),
+        )
+        expect(
+            screen.getByRole('cell', { name: 'MIERCOLES' }),
+        ).toBeInTheDocument()
+    })
+
+    it('muestra mensaje cuando la búsqueda no tiene resultados', async () => {
+        const user = userEvent.setup()
+        renderPage()
+        await screen.findByRole('cell', { name: 'LUNES' })
+
+        await user.type(screen.getByLabelText('Buscar agendas'), 'zzz')
+        expect(
+            await screen.findByText('No se encontraron agendas para «zzz».'),
+        ).toBeInTheDocument()
+    })
+
+    it('filtra por día con el select', async () => {
+        const user = userEvent.setup()
+        renderPage()
+        await screen.findByRole('cell', { name: 'LUNES' })
+
+        await user.selectOptions(screen.getByLabelText('Día'), 'MIERCOLES')
+
+        await waitFor(() =>
+            expect(
+                screen.queryByRole('cell', { name: 'LUNES' }),
+            ).not.toBeInTheDocument(),
+        )
+        expect(
+            screen.getByRole('cell', { name: 'MIERCOLES' }),
+        ).toBeInTheDocument()
+    })
+
+    it('muestra error cuando llega un día inválido', async () => {
+        const user = userEvent.setup()
+        renderPage()
+        await screen.findByRole('cell', { name: 'LUNES' })
+
+        const select = screen.getByLabelText('Día')
+        // Agrega una opción inválida para poder seleccionarla y cubrir el 400.
+        const opcionInvalida = document.createElement('option')
+        opcionInvalida.value = 'FUNDAY'
+        select.appendChild(opcionInvalida)
+        await user.selectOptions(select, 'FUNDAY')
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'diaSemana inválido',
+        )
+    })
+
+    it('combina búsqueda con día', async () => {
+        const user = userEvent.setup()
+        renderPage()
+        await screen.findByRole('cell', { name: 'LUNES' })
+
+        await user.selectOptions(screen.getByLabelText('Día'), 'LUNES')
+        await waitFor(() =>
+            expect(
+                screen.queryByRole('cell', { name: 'MIERCOLES' }),
+            ).not.toBeInTheDocument(),
+        )
+
+        await user.type(screen.getByLabelText('Buscar agendas'), 'Lopez')
+        await waitFor(() =>
+            expect(
+                screen.getByRole('cell', { name: 'LUNES' }),
+            ).toBeInTheDocument(),
+        )
+        expect(
+            screen.queryByRole('cell', { name: 'MIERCOLES' }),
+        ).not.toBeInTheDocument()
     })
 
     it('pagina cuando hay más de 10 profesionales', async () => {
@@ -78,9 +274,9 @@ describe('AgendasPage', () => {
         vi.spyOn(window, 'confirm').mockReturnValue(true)
         const user = userEvent.setup()
         renderPage()
-        await screen.findByText('LUNES')
+        await screen.findByRole('cell', { name: 'LUNES' })
 
-        const fila = screen.getByText('LUNES').closest('tr')!
+        const fila = screen.getByRole('cell', { name: 'LUNES' }).closest('tr')!
         await user.click(
             within(fila).getByRole('button', { name: 'Desactivar' }),
         )

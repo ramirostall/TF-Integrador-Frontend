@@ -9,13 +9,19 @@ import {
 import { obtenerUsuarioGuardado } from '../../services/authService'
 import type {
     Espacio,
+    FiltrosEspacio,
     TipoEspacio,
     UbicacionEspacio,
 } from '../../types/espacio'
 import { obtenerMensajeError } from '../../utils/errores'
 import { exportarCsv } from '../../utils/exportar'
+import { useDebounce } from '../../hooks/useDebounce'
 
 const ELEMENTOS_POR_PAGINA = 10
+const LARGO_MAXIMO_BUSQUEDA = 100
+
+const TIPOS: TipoEspacio[] = ['GIMNASIO', 'CONSULTORIO']
+const UBICACIONES: UbicacionEspacio[] = ['ADELANTE', 'ATRAS']
 
 const ETIQUETAS_TIPO: Record<TipoEspacio, string> = {
     GIMNASIO: 'Gimnasio',
@@ -30,58 +36,91 @@ const ETIQUETAS_UBICACION: Record<UbicacionEspacio, string> = {
 export function EspaciosPage() {
     const [espacios, setEspacios] = useState<Espacio[]>([])
     const [busqueda, setBusqueda] = useState('')
+    const [filtros, setFiltros] = useState<FiltrosEspacio>({})
+    // Término al que corresponde la lista mostrada; null hasta la primera respuesta.
+    const [terminoCargado, setTerminoCargado] = useState<string | null>(null)
+    // true mientras se recarga por un cambio en los selects de filtros.
+    const [recargando, setRecargando] = useState(false)
     const [paginaActual, setPaginaActual] = useState(1)
     const [error, setError] = useState('')
-    const [cargando, setCargando] = useState(true)
     const [accionId, setAccionId] = useState<number | null>(null)
 
     const esAdmin = obtenerUsuarioGuardado()?.rol === 'ADMIN'
 
+    // La búsqueda la resuelve el backend, recién cuando el usuario deja de
+    // tipear. Los selects de filtros no pasan por el debounce.
+    const terminoDebounced = useDebounce(busqueda.trim())
+
     useEffect(() => {
-        async function cargar() {
+        let vigente = true
+
+        async function cargarEspacios() {
             try {
-                setEspacios(await listarEspacios())
+                const datos = await listarEspacios({
+                    ...filtros,
+                    busqueda: terminoDebounced || undefined,
+                })
+                if (vigente) {
+                    setEspacios(datos)
+                    setError('')
+                }
             } catch (err) {
-                setError(
-                    obtenerMensajeError(
-                        err,
-                        'No se pudieron cargar los espacios.',
-                    ),
-                )
+                if (vigente) {
+                    setError(
+                        obtenerMensajeError(
+                            err,
+                            'No se pudieron cargar los espacios.',
+                        ),
+                    )
+                }
             } finally {
-                setCargando(false)
+                if (vigente) {
+                    setTerminoCargado(terminoDebounced)
+                    setRecargando(false)
+                }
             }
         }
 
-        cargar()
-    }, [])
+        cargarEspacios()
 
-    const termino = busqueda.trim().toLowerCase()
+        return () => {
+            vigente = false
+        }
+    }, [filtros, terminoDebounced])
 
-    const espaciosFiltrados = useMemo(() => {
-        if (!termino) return espacios
-
-        return espacios.filter(
-            (espacio) =>
-                String(espacio.id).includes(termino) ||
-                espacio.nombre.toLowerCase().includes(termino) ||
-                ETIQUETAS_TIPO[espacio.tipo].toLowerCase().includes(termino) ||
-                ETIQUETAS_UBICACION[espacio.ubicacion]
-                    .toLowerCase()
-                    .includes(termino),
-        )
-    }, [espacios, termino])
+    const cargandoInicial = terminoCargado === null
+    const cargando = cargandoInicial || recargando
+    const buscando = !cargandoInicial && busqueda.trim() !== terminoCargado
 
     const totalPaginas = Math.max(
         1,
-        Math.ceil(espaciosFiltrados.length / ELEMENTOS_POR_PAGINA),
+        Math.ceil(espacios.length / ELEMENTOS_POR_PAGINA),
     )
     const paginaSegura = Math.min(paginaActual, totalPaginas)
 
     const espaciosPaginados = useMemo(() => {
         const inicio = (paginaSegura - 1) * ELEMENTOS_POR_PAGINA
-        return espaciosFiltrados.slice(inicio, inicio + ELEMENTOS_POR_PAGINA)
-    }, [espaciosFiltrados, paginaSegura])
+        return espacios.slice(inicio, inicio + ELEMENTOS_POR_PAGINA)
+    }, [espacios, paginaSegura])
+
+    function handleCambiarFiltro(campo: 'tipo' | 'ubicacion', valor: string) {
+        setPaginaActual(1)
+        setRecargando(true)
+        setError('')
+        setFiltros((actual) => {
+            const siguiente = { ...actual }
+            if (valor === '') {
+                delete siguiente[campo]
+            } else if (campo === 'tipo') {
+                siguiente.tipo = valor as TipoEspacio
+            } else {
+                siguiente.ubicacion = valor as UbicacionEspacio
+            }
+            return siguiente
+        })
+    }
+
+    const hayFiltros = Object.keys(filtros).length > 0
 
     async function ejecutarAccion(
         id: number,
@@ -126,8 +165,6 @@ export function EspaciosPage() {
         }
     }
 
-    if (cargando) return <p>Cargando espacios...</p>
-
     return (
         <main>
             <h1>Espacios</h1>
@@ -144,21 +181,53 @@ export function EspaciosPage() {
                 </p>
             )}
 
-            {espacios.length > 0 && (
+            {!cargandoInicial && (
                 <div style={{ marginTop: '16px', marginBottom: '12px' }}>
                     <input
                         type="search"
-                        placeholder="Buscar por ID, nombre, tipo o ubicación..."
+                        placeholder="Buscar por ID o nombre..."
                         value={busqueda}
+                        maxLength={LARGO_MAXIMO_BUSQUEDA}
                         onChange={(event) => {
                             setBusqueda(event.target.value)
                             setPaginaActual(1)
                         }}
+                        aria-label="Buscar espacios"
+                        style={{ maxWidth: '360px' }}
                     />
+                    <select
+                        aria-label="Tipo de espacio"
+                        value={filtros.tipo ?? ''}
+                        onChange={(event) =>
+                            handleCambiarFiltro('tipo', event.target.value)
+                        }
+                    >
+                        <option value="">Todos los tipos</option>
+                        {TIPOS.map((tipo) => (
+                            <option key={tipo} value={tipo}>
+                                {ETIQUETAS_TIPO[tipo]}
+                            </option>
+                        ))}
+                    </select>
+                    <select
+                        aria-label="Ubicación"
+                        value={filtros.ubicacion ?? ''}
+                        onChange={(event) =>
+                            handleCambiarFiltro('ubicacion', event.target.value)
+                        }
+                    >
+                        <option value="">Todas las ubicaciones</option>
+                        {UBICACIONES.map((ubicacion) => (
+                            <option key={ubicacion} value={ubicacion}>
+                                {ETIQUETAS_UBICACION[ubicacion]}
+                            </option>
+                        ))}
+                    </select>
                     <button
                         type="button"
+                        disabled={espacios.length === 0}
                         onClick={() =>
-                            exportarCsv('espacios', espaciosFiltrados, [
+                            exportarCsv('espacios', espacios, [
                                 { titulo: 'ID', valor: (e) => e.id },
                                 { titulo: 'Nombre', valor: (e) => e.nombre },
                                 {
@@ -180,13 +249,21 @@ export function EspaciosPage() {
                     >
                         Exportar CSV
                     </button>
+                    {buscando && <span aria-live="polite"> Buscando...</span>}
                 </div>
             )}
 
-            {espacios.length === 0 ? (
-                <p>No hay espacios registrados.</p>
-            ) : espaciosFiltrados.length === 0 ? (
-                <p>No se encontraron espacios con ese criterio.</p>
+            {cargando ? (
+                <p>Cargando espacios...</p>
+            ) : espacios.length === 0 ? (
+                !error &&
+                (terminoCargado ? (
+                    <p>No se encontraron espacios para «{terminoCargado}».</p>
+                ) : hayFiltros ? (
+                    <p>No hay espacios con esos filtros.</p>
+                ) : (
+                    <p>No hay espacios registrados.</p>
+                ))
             ) : (
                 <>
                     <table>

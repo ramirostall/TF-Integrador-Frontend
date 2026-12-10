@@ -331,6 +331,7 @@ export const handlers = [
         const activo = url.searchParams.get('activo')
         const tipo = url.searchParams.get('tipo')
         const ubicacion = url.searchParams.get('ubicacion')
+        const termino = terminoBusqueda(request)
 
         let resultado = [...espaciosFixture]
 
@@ -345,6 +346,13 @@ export const handlers = [
         if (ubicacion) {
             resultado = resultado.filter(
                 (espacio) => espacio.ubicacion === ubicacion,
+            )
+        }
+        if (termino) {
+            resultado = resultado.filter(
+                (espacio) =>
+                    contiene(termino, espacio.nombre) ||
+                    String(espacio.id) === termino,
             )
         }
 

@@ -276,7 +276,64 @@ export const handlers = [
         })
     }),
 
-    http.get('*/agendas', () => HttpResponse.json(agendasFixture)),
+    http.get('*/agendas', ({ request }) => {
+        const url = new URL(request.url)
+        const profesionalId = url.searchParams.get('profesionalId')
+        const activo = url.searchParams.get('activo')
+        const diaSemana = url.searchParams.get('diaSemana')
+        const termino = terminoBusqueda(request)
+
+        const diasValidos = [
+            'LUNES',
+            'MARTES',
+            'MIERCOLES',
+            'JUEVES',
+            'VIERNES',
+            'SABADO',
+            'DOMINGO',
+        ]
+
+        if (diaSemana && !diasValidos.includes(diaSemana)) {
+            return HttpResponse.json(
+                { mensaje: 'diaSemana inválido' },
+                { status: 400 },
+            )
+        }
+
+        let resultado = [...agendasFixture]
+
+        if (profesionalId) {
+            resultado = resultado.filter(
+                (agenda) => agenda.profesionalId === Number(profesionalId),
+            )
+        }
+        if (activo !== null) {
+            resultado = resultado.filter(
+                (agenda) => agenda.activo === (activo === 'true'),
+            )
+        }
+        if (diaSemana) {
+            resultado = resultado.filter(
+                (agenda) => agenda.diaSemana === diaSemana,
+            )
+        }
+        if (termino) {
+            resultado = resultado.filter(
+                (agenda) =>
+                    contiene(
+                        termino,
+                        agenda.profesional.nombre,
+                        agenda.profesional.apellido,
+                        agenda.profesional.especialidad,
+                        agenda.profesional.matricula,
+                    ) ||
+                    String(agenda.id) === termino ||
+                    String(agenda.profesionalId) === termino,
+            )
+        }
+
+        return HttpResponse.json(resultado)
+    }),
     http.get('*/agendas/profesional/:profesionalId', ({ params }) => {
         const profesionalId = Number(params.profesionalId)
         return HttpResponse.json(

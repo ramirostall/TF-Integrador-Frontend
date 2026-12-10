@@ -2,11 +2,18 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { desactivarAgenda, listarAgendas } from '../../services/agendaService'
 import { obtenerUsuarioGuardado } from '../../services/authService'
-import type { Agenda, DiaSemana, ProfesionalAgenda } from '../../types/agenda'
+import type {
+    Agenda,
+    DiaSemana,
+    FiltrosAgenda,
+    ProfesionalAgenda,
+} from '../../types/agenda'
 import { obtenerMensajeError } from '../../utils/errores'
 import { exportarCsv } from '../../utils/exportar'
+import { useDebounce } from '../../hooks/useDebounce'
 
 const ELEMENTOS_POR_PAGINA = 10
+const LARGO_MAXIMO_BUSQUEDA = 100
 const ORDEN_DIAS: DiaSemana[] = [
     'LUNES',
     'MARTES',
@@ -25,54 +32,66 @@ interface GrupoProfesional {
 export function AgendasPage() {
     const [agendas, setAgendas] = useState<Agenda[]>([])
     const [busqueda, setBusqueda] = useState('')
+    const [filtros, setFiltros] = useState<FiltrosAgenda>({})
+    // Término al que corresponde la lista mostrada; null hasta la primera respuesta.
+    const [terminoCargado, setTerminoCargado] = useState<string | null>(null)
+    // true mientras se recarga por un cambio en los selects de filtros.
+    const [recargando, setRecargando] = useState(false)
     const [paginaActual, setPaginaActual] = useState(1)
     const [error, setError] = useState('')
-    const [cargando, setCargando] = useState(true)
     const [desactivando, setDesactivando] = useState<number | null>(null)
 
     const esAdmin = obtenerUsuarioGuardado()?.rol === 'ADMIN'
 
+    // La búsqueda la resuelve el backend, recién cuando el usuario deja de
+    // tipear. Los selects de filtros no pasan por el debounce.
+    const terminoDebounced = useDebounce(busqueda.trim())
+
     useEffect(() => {
-        async function cargar() {
+        let vigente = true
+
+        async function cargarAgendas() {
             try {
-                setAgendas(await listarAgendas())
+                const datos = await listarAgendas({
+                    ...filtros,
+                    busqueda: terminoDebounced || undefined,
+                })
+                if (vigente) {
+                    setAgendas(datos)
+                    setError('')
+                }
             } catch (err) {
-                setError(
-                    obtenerMensajeError(
-                        err,
-                        'No se pudieron cargar las agendas.',
-                    ),
-                )
+                if (vigente) {
+                    setError(
+                        obtenerMensajeError(
+                            err,
+                            'No se pudieron cargar las agendas.',
+                        ),
+                    )
+                }
             } finally {
-                setCargando(false)
+                if (vigente) {
+                    setTerminoCargado(terminoDebounced)
+                    setRecargando(false)
+                }
             }
         }
 
-        cargar()
-    }, [])
+        cargarAgendas()
 
-    const termino = busqueda.trim().toLowerCase()
+        return () => {
+            vigente = false
+        }
+    }, [filtros, terminoDebounced])
 
-    const agendasFiltradas = useMemo(() => {
-        if (!termino) return agendas
-
-        return agendas.filter((agenda) => {
-            const profesional =
-                `${agenda.profesional.nombre} ${agenda.profesional.apellido}`.toLowerCase()
-
-            return (
-                String(agenda.id).includes(termino) ||
-                profesional.includes(termino) ||
-                agenda.diaSemana.toLowerCase().includes(termino) ||
-                agenda.profesional.matricula.toLowerCase().includes(termino)
-            )
-        })
-    }, [agendas, termino])
+    const cargandoInicial = terminoCargado === null
+    const cargando = cargandoInicial || recargando
+    const buscando = !cargandoInicial && busqueda.trim() !== terminoCargado
 
     const grupos = useMemo(() => {
         const mapa = new Map<number, GrupoProfesional>()
 
-        for (const agenda of agendasFiltradas) {
+        for (const agenda of agendas) {
             const grupo = mapa.get(agenda.profesionalId)
 
             if (grupo) {
@@ -103,7 +122,7 @@ export function AgendasPage() {
                     `${b.profesional.apellido} ${b.profesional.nombre}`,
                 ),
             )
-    }, [agendasFiltradas])
+    }, [agendas])
 
     const totalPaginas = Math.max(
         1,
@@ -115,6 +134,23 @@ export function AgendasPage() {
         const inicio = (paginaSegura - 1) * ELEMENTOS_POR_PAGINA
         return grupos.slice(inicio, inicio + ELEMENTOS_POR_PAGINA)
     }, [grupos, paginaSegura])
+
+    function handleCambiarDia(valor: string) {
+        setPaginaActual(1)
+        setRecargando(true)
+        setError('')
+        setFiltros((actual) => {
+            const siguiente = { ...actual }
+            if (valor === '') {
+                delete siguiente.diaSemana
+            } else {
+                siguiente.diaSemana = valor as DiaSemana
+            }
+            return siguiente
+        })
+    }
+
+    const hayFiltros = Object.keys(filtros).length > 0
 
     async function manejarDesactivar(id: number) {
         if (
@@ -144,8 +180,6 @@ export function AgendasPage() {
         }
     }
 
-    if (cargando) return <p>Cargando agendas...</p>
-
     return (
         <main>
             <h1>Agendas</h1>
@@ -162,21 +196,39 @@ export function AgendasPage() {
                 </p>
             )}
 
-            {agendas.length > 0 && (
+            {!cargandoInicial && (
                 <div style={{ marginTop: '16px', marginBottom: '12px' }}>
                     <input
                         type="search"
-                        placeholder="Buscar por ID, profesional, matrícula o día..."
+                        placeholder="Buscar por ID, profesional, especialidad o matrícula..."
                         value={busqueda}
+                        maxLength={LARGO_MAXIMO_BUSQUEDA}
                         onChange={(event) => {
                             setBusqueda(event.target.value)
                             setPaginaActual(1)
                         }}
+                        aria-label="Buscar agendas"
+                        style={{ maxWidth: '400px' }}
                     />
+                    <select
+                        aria-label="Día"
+                        value={filtros.diaSemana ?? ''}
+                        onChange={(event) =>
+                            handleCambiarDia(event.target.value)
+                        }
+                    >
+                        <option value="">Todos los días</option>
+                        {ORDEN_DIAS.map((dia) => (
+                            <option key={dia} value={dia}>
+                                {dia}
+                            </option>
+                        ))}
+                    </select>
                     <button
                         type="button"
+                        disabled={agendas.length === 0}
                         onClick={() =>
-                            exportarCsv('agendas', agendasFiltradas, [
+                            exportarCsv('agendas', agendas, [
                                 { titulo: 'ID', valor: (a) => a.id },
                                 {
                                     titulo: 'Profesional',
@@ -214,13 +266,21 @@ export function AgendasPage() {
                     >
                         Exportar CSV
                     </button>
+                    {buscando && <span aria-live="polite"> Buscando...</span>}
                 </div>
             )}
 
-            {agendas.length === 0 ? (
-                <p>No hay agendas registradas.</p>
-            ) : agendasFiltradas.length === 0 ? (
-                <p>No se encontraron agendas con ese criterio.</p>
+            {cargando ? (
+                <p>Cargando agendas...</p>
+            ) : agendas.length === 0 ? (
+                !error &&
+                (terminoCargado ? (
+                    <p>No se encontraron agendas para «{terminoCargado}».</p>
+                ) : hayFiltros ? (
+                    <p>No hay agendas con esos filtros.</p>
+                ) : (
+                    <p>No hay agendas registradas.</p>
+                ))
             ) : (
                 <>
                     {gruposPaginados.map((grupo) => (

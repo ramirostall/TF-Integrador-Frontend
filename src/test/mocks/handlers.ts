@@ -480,6 +480,7 @@ export const handlers = [
         const profesionalId = url.searchParams.get('profesionalId')
         const tipoEspacio = url.searchParams.get('tipoEspacio')
         const vigente = url.searchParams.get('vigente')
+        const termino = terminoBusqueda(request)
 
         let resultado = [...tarifasProfesionalFixture]
 
@@ -502,6 +503,20 @@ export const handlers = [
                 vigente === 'true'
                     ? t.fechaHasta === null
                     : t.fechaHasta !== null,
+            )
+        }
+        if (termino) {
+            resultado = resultado.filter(
+                (t) =>
+                    contiene(
+                        termino,
+                        t.especialidad,
+                        t.profesional?.nombre,
+                        t.profesional?.apellido,
+                        t.profesional?.especialidad,
+                    ) ||
+                    String(t.id) === termino ||
+                    String(t.profesionalId) === termino,
             )
         }
 

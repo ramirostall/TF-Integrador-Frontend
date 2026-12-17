@@ -9,8 +9,10 @@ import type { AsignacionEspacio } from '../../types/asignacionEspacio'
 import type { DiaSemana } from '../../types/agenda'
 import { obtenerMensajeError } from '../../utils/errores'
 import { exportarCsv } from '../../utils/exportar'
+import { useDebounce } from '../../hooks/useDebounce'
 
 const ELEMENTOS_POR_PAGINA = 10
+const LARGO_MAXIMO_BUSQUEDA = 100
 const ORDEN_DIAS: DiaSemana[] = [
     'LUNES',
     'MARTES',
@@ -54,9 +56,10 @@ function descripcionHorario(asignacion: AsignacionEspacio) {
 export function AsignacionesEspacioPage() {
     const [asignaciones, setAsignaciones] = useState<AsignacionEspacio[]>([])
     const [busqueda, setBusqueda] = useState('')
+    // Término al que corresponde la lista mostrada; null hasta la primera respuesta.
+    const [terminoCargado, setTerminoCargado] = useState<string | null>(null)
     const [paginaActual, setPaginaActual] = useState(1)
     const [error, setError] = useState('')
-    const [cargando, setCargando] = useState(true)
     const [eliminandoId, setEliminandoId] = useState<number | null>(null)
 
     const rol = obtenerUsuarioGuardado()?.rol
@@ -68,50 +71,51 @@ export function AsignacionesEspacioPage() {
             (rol === 'PROFESIONAL' && asignacion.tipo === 'ESPECIFICA')
         )
     }
+    // La búsqueda la resuelve el backend, recién cuando el usuario deja de tipear.
+    const terminoDebounced = useDebounce(busqueda.trim())
 
     useEffect(() => {
+        let vigente = true
+
         async function cargar() {
             try {
-                setAsignaciones(await listarAsignacionesEspacio())
+                const datos = await listarAsignacionesEspacio({
+                    busqueda: terminoDebounced || undefined,
+                })
+                if (vigente) {
+                    setAsignaciones(datos)
+                    setError('')
+                }
             } catch (err) {
-                setError(
-                    obtenerMensajeError(
-                        err,
-                        'No se pudieron cargar las asignaciones.',
-                    ),
-                )
+                if (vigente) {
+                    setError(
+                        obtenerMensajeError(
+                            err,
+                            'No se pudieron cargar las asignaciones.',
+                        ),
+                    )
+                }
             } finally {
-                setCargando(false)
+                if (vigente) {
+                    setTerminoCargado(terminoDebounced)
+                }
             }
         }
 
         cargar()
-    }, [])
 
-    const termino = busqueda.trim().toLowerCase()
+        return () => {
+            vigente = false
+        }
+    }, [terminoDebounced])
 
-    const asignacionesFiltradas = useMemo(() => {
-        if (!termino) return asignaciones
-
-        return asignaciones.filter((asignacion) => {
-            const profesional = nombreProfesional(asignacion).toLowerCase()
-            const espacio = asignacion.espacio.nombre.toLowerCase()
-            const horario = descripcionHorario(asignacion).toLowerCase()
-
-            return (
-                String(asignacion.id).includes(termino) ||
-                profesional.includes(termino) ||
-                espacio.includes(termino) ||
-                asignacion.tipo.toLowerCase().includes(termino) ||
-                horario.includes(termino)
-            )
-        })
-    }, [asignaciones, termino])
+    const cargandoInicial = terminoCargado === null
+    const buscando = !cargandoInicial && busqueda.trim() !== terminoCargado
 
     const grupos = useMemo(() => {
         const mapa = new Map<number, GrupoEspacio>()
 
-        for (const asignacion of asignacionesFiltradas) {
+        for (const asignacion of asignaciones) {
             const grupo = mapa.get(asignacion.espacioId)
             if (grupo) {
                 grupo.asignaciones.push(asignacion)
@@ -145,7 +149,7 @@ export function AsignacionesEspacioPage() {
                 }),
             }))
             .sort((a, b) => a.espacio.nombre.localeCompare(b.espacio.nombre))
-    }, [asignacionesFiltradas])
+    }, [asignaciones])
 
     const totalPaginas = Math.max(
         1,
@@ -176,7 +180,7 @@ export function AsignacionesEspacioPage() {
         }
     }
 
-    if (cargando) return <p>Cargando asignaciones...</p>
+    if (cargandoInicial) return <p>Cargando asignaciones...</p>
 
     return (
         <main>
@@ -192,57 +196,62 @@ export function AsignacionesEspacioPage() {
                 </p>
             )}
 
-            {asignaciones.length > 0 && (
+            {!cargandoInicial && (
                 <div style={{ marginTop: '16px', marginBottom: '12px' }}>
                     <input
                         type="search"
                         placeholder="Buscar por profesional, espacio, tipo o horario..."
                         value={busqueda}
+                        maxLength={LARGO_MAXIMO_BUSQUEDA}
                         onChange={(event) => {
                             setBusqueda(event.target.value)
                             setPaginaActual(1)
                         }}
+                        aria-label="Buscar asignaciones"
                     />
                     <button
                         type="button"
+                        disabled={asignaciones.length === 0}
                         onClick={() =>
-                            exportarCsv(
-                                'asignaciones-espacio',
-                                asignacionesFiltradas,
-                                [
-                                    { titulo: 'ID', valor: (a) => a.id },
-                                    {
-                                        titulo: 'Espacio',
-                                        valor: (a) => a.espacio.nombre,
-                                    },
-                                    {
-                                        titulo: 'Profesional',
-                                        valor: nombreProfesional,
-                                    },
-                                    {
-                                        titulo: 'Tipo',
-                                        valor: (a) =>
-                                            a.tipo === 'FIJA'
-                                                ? 'Fija'
-                                                : 'Específica',
-                                    },
-                                    {
-                                        titulo: 'Horario',
-                                        valor: descripcionHorario,
-                                    },
-                                ],
-                            )
+                            exportarCsv('asignaciones-espacio', asignaciones, [
+                                { titulo: 'ID', valor: (a) => a.id },
+                                {
+                                    titulo: 'Espacio',
+                                    valor: (a) => a.espacio.nombre,
+                                },
+                                {
+                                    titulo: 'Profesional',
+                                    valor: nombreProfesional,
+                                },
+                                {
+                                    titulo: 'Tipo',
+                                    valor: (a) =>
+                                        a.tipo === 'FIJA'
+                                            ? 'Fija'
+                                            : 'Espec��fica',
+                                },
+                                {
+                                    titulo: 'Horario',
+                                    valor: descripcionHorario,
+                                },
+                            ])
                         }
                     >
                         Exportar CSV
                     </button>
+                    {buscando && <span aria-live="polite"> Buscando...</span>}
                 </div>
             )}
 
             {asignaciones.length === 0 ? (
-                <p>No hay asignaciones registradas.</p>
-            ) : asignacionesFiltradas.length === 0 ? (
-                <p>No se encontraron asignaciones con ese criterio.</p>
+                !error &&
+                (terminoCargado ? (
+                    <p>
+                        No se encontraron asignaciones para “{terminoCargado}”.
+                    </p>
+                ) : (
+                    <p>No hay asignaciones registradas.</p>
+                ))
             ) : (
                 <>
                     {gruposPaginados.map((grupo) => (

@@ -467,6 +467,7 @@ export const handlers = [
         const espacioId = url.searchParams.get('espacioId')
         const profesionalId = url.searchParams.get('profesionalId')
         const tipo = url.searchParams.get('tipo')
+        const termino = terminoBusqueda(request)
 
         let resultado = [...asignacionesEspacioFixture]
 
@@ -483,9 +484,26 @@ export const handlers = [
         if (tipo) {
             resultado = resultado.filter((a) => a.tipo === tipo)
         }
+        if (termino) {
+            const esNumero = /^\d+$/.test(termino)
+            resultado = resultado.filter((a) => {
+                const nombreProfesional =
+                    `${a.profesional.apellido} ${a.profesional.nombre}`.toLowerCase()
+                const nombreEspacio = a.espacio.nombre.toLowerCase()
+                return (
+                    nombreProfesional.includes(termino) ||
+                    nombreEspacio.includes(termino) ||
+                    (esNumero &&
+                        (String(a.id) === termino ||
+                            String(a.espacioId) === termino ||
+                            String(a.profesionalId) === termino))
+                )
+            })
+        }
 
         return HttpResponse.json(resultado)
     }),
+
     http.get('*/asignaciones-espacio/:id', ({ params }) => {
         const id = Number(params.id)
         const asignacion = asignacionesEspacioFixture.find((a) => a.id === id)

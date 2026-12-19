@@ -5,14 +5,19 @@ import {
     autorizacionesFixture,
     asignacionesEspacioFixture,
     calculoPagoProfesionalFixture,
+    canceladosPorMesFixture,
     espaciosFixture,
     estudiosFixture,
     horariosLibresFixture,
     pacientesFixture,
     pagosProfesionalFixture,
+    profesionalTopPorDiaFixture,
     profesionalesFixture,
     tarifasProfesionalFixture,
     turnosFixture,
+    turnosPorDiaMesFixture,
+    turnosPorDiaSemanaFixture,
+    turnosPorProfesionalFixture,
     usuariosFixture,
 } from './fixtures'
 
@@ -849,4 +854,26 @@ export const handlers = [
         const base = turnosFixture.find((t) => t.id === id) ?? turnosFixture[0]
         return HttpResponse.json({ ...base, estado: 'CANCELADO' })
     }),
+
+    http.get('*/estadisticas/cancelados-por-mes', () =>
+        HttpResponse.json(canceladosPorMesFixture),
+    ),
+    http.get('*/estadisticas/turnos-por-dia', ({ request }) => {
+        const periodo =
+            new URL(request.url).searchParams.get('periodo') ?? 'semana'
+        if (periodo === 'semana') {
+            return HttpResponse.json(turnosPorDiaSemanaFixture)
+        }
+        if (periodo === 'mes') return HttpResponse.json(turnosPorDiaMesFixture)
+        return HttpResponse.json(
+            { mensaje: 'Periodo inválido' },
+            { status: 400 },
+        )
+    }),
+    http.get('*/estadisticas/profesional-top-por-dia', () =>
+        HttpResponse.json(profesionalTopPorDiaFixture),
+    ),
+    http.get('*/estadisticas/turnos-por-profesional', () =>
+        HttpResponse.json(turnosPorProfesionalFixture),
+    ),
 ]

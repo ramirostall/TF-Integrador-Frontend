@@ -11,6 +11,13 @@ import type { Profesional } from '../../types/profesional'
 import type { HorarioLibre, Turno } from '../../types/turno'
 import type { Usuario } from '../../types/usuario'
 import type { AutorizacionEstudio, Estudio } from '../../types/estudio'
+import type {
+    CanceladosPorMes,
+    ProfesionalTopPorDia,
+    RespuestaEstadistica,
+    TurnosPorDia,
+    TurnosPorProfesional,
+} from '../../types/estadistica'
 
 export const usuariosFixture: Usuario[] = [
     { id: 1, email: 'admin@test.com', rol: 'ADMIN', activo: true },
@@ -501,3 +508,97 @@ export const estudiosFixture: Estudio[] = [
         ],
     },
 ]
+
+// Estadísticas: semana del lunes 14 al domingo 20 de diciembre de 2026.
+export const canceladosPorMesFixture: RespuestaEstadistica<CanceladosPorMes> = {
+    desde: '2026-01-01',
+    hasta: '2026-12-31',
+    datos: [
+        { mes: '2026-01', cantidad: 2 },
+        { mes: '2026-02', cantidad: 0 },
+        { mes: '2026-03', cantidad: 1 },
+        { mes: '2026-04', cantidad: 4 },
+        { mes: '2026-05', cantidad: 3 },
+        { mes: '2026-06', cantidad: 0 },
+        { mes: '2026-07', cantidad: 2 },
+        { mes: '2026-08', cantidad: 5 },
+        { mes: '2026-09', cantidad: 1 },
+        { mes: '2026-10', cantidad: 0 },
+        { mes: '2026-11', cantidad: 3 },
+        { mes: '2026-12', cantidad: 6 },
+    ],
+}
+
+export const turnosPorDiaSemanaFixture: RespuestaEstadistica<TurnosPorDia> = {
+    desde: '2026-12-14',
+    hasta: '2026-12-20',
+    datos: [
+        { fecha: '2026-12-14', cantidad: 5 },
+        { fecha: '2026-12-15', cantidad: 3 },
+        { fecha: '2026-12-16', cantidad: 0 },
+        { fecha: '2026-12-17', cantidad: 7 },
+        { fecha: '2026-12-18', cantidad: 2 },
+        { fecha: '2026-12-19', cantidad: 1 },
+        { fecha: '2026-12-20', cantidad: 0 },
+    ],
+}
+
+export const turnosPorDiaMesFixture: RespuestaEstadistica<TurnosPorDia> = {
+    desde: '2026-12-01',
+    hasta: '2026-12-31',
+    datos: Array.from({ length: 31 }, (_, indice) => ({
+        fecha: `2026-12-${String(indice + 1).padStart(2, '0')}`,
+        cantidad: indice % 4,
+    })),
+}
+
+export const profesionalTopPorDiaFixture: RespuestaEstadistica<ProfesionalTopPorDia> =
+    {
+        desde: '2026-12-14',
+        hasta: '2026-12-20',
+        datos: [
+            {
+                fecha: '2026-12-14',
+                cantidad: 3,
+                profesional: { id: 1, nombre: 'Ana', apellido: 'Lopez' },
+            },
+            {
+                fecha: '2026-12-15',
+                cantidad: 2,
+                profesional: { id: 2, nombre: 'Juan', apellido: 'Garcia' },
+            },
+            { fecha: '2026-12-16', cantidad: 0, profesional: null },
+            {
+                fecha: '2026-12-17',
+                cantidad: 4,
+                profesional: { id: 1, nombre: 'Ana', apellido: 'Lopez' },
+            },
+            {
+                fecha: '2026-12-18',
+                cantidad: 1,
+                profesional: { id: 2, nombre: 'Juan', apellido: 'Garcia' },
+            },
+            {
+                fecha: '2026-12-19',
+                cantidad: 1,
+                profesional: { id: 1, nombre: 'Ana', apellido: 'Lopez' },
+            },
+            { fecha: '2026-12-20', cantidad: 0, profesional: null },
+        ],
+    }
+
+export const turnosPorProfesionalFixture: RespuestaEstadistica<TurnosPorProfesional> =
+    {
+        desde: '2026-12-01',
+        hasta: '2026-12-31',
+        datos: [
+            {
+                profesional: { id: 1, nombre: 'Ana', apellido: 'Lopez' },
+                cantidad: 12,
+            },
+            {
+                profesional: { id: 2, nombre: 'Juan', apellido: 'Garcia' },
+                cantidad: 8,
+            },
+        ],
+    }

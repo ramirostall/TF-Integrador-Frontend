@@ -40,3 +40,14 @@ Object.defineProperty(window, 'scrollTo', {
 if (!window.confirm) {
     window.confirm = vi.fn()
 }
+
+// jsdom no trae ResizeObserver y el ResponsiveContainer de Recharts lo usa.
+if (typeof window.ResizeObserver === 'undefined') {
+    class ResizeObserverMock {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+    }
+    window.ResizeObserver =
+        ResizeObserverMock as unknown as typeof ResizeObserver
+}

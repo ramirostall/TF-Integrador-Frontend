@@ -332,3 +332,122 @@ th {
     margin-bottom: 12px;
     text-align: left;
 }
+
+/* Inicio: estadísticas del ADMIN */
+.estadisticas {
+    --serie-1: #257de0;
+    --serie-2: #f47230;
+    --serie-3: #00b894;
+    --serie-4: #f2a600;
+    --serie-5: #ee7fac;
+    --serie-6: #008a17;
+    --serie-7: #6a4ce2;
+    --serie-8: #ec4647;
+    --serie-otros: #a3a3a3;
+
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+    gap: 16px;
+    margin: 24px 16px 32px;
+    text-align: left;
+}
+
+@media (prefers-color-scheme: dark) {
+    .estadisticas {
+        --serie-1: #338ced;
+        --serie-2: #e76624;
+        --serie-3: #00a888;
+        --serie-4: #d28e05;
+        --serie-5: #e24d8b;
+        --serie-6: #0aac23;
+        --serie-7: #9887ef;
+        --serie-8: #eb6263;
+        --serie-otros: #6b6b6b;
+    }
+}
+
+@media (max-width: 520px) {
+    .estadisticas {
+        grid-template-columns: 1fr;
+    }
+}
+
+.tarjeta-grafico {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.tarjeta-grafico-encabezado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.tarjeta-grafico-encabezado h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.tarjeta-grafico-encabezado p {
+    margin: 2px 0 0;
+    font-size: 14px;
+}
+
+.grafico-estado {
+    display: grid;
+    place-items: center;
+    min-height: 260px;
+    margin: 0;
+}
+
+.grafico-tabla {
+    margin-top: 8px;
+    font-size: 14px;
+}
+
+.grafico-tabla summary {
+    cursor: pointer;
+    color: var(--text-h);
+}
+
+.grafico-tabla table {
+    margin-top: 8px;
+}
+
+.leyenda-texto {
+    color: var(--text-h);
+    font-size: 14px;
+}
+
+.toggle-periodo {
+    display: flex;
+}
+
+.toggle-periodo button {
+    padding: 4px 12px;
+    font-size: 14px;
+}
+
+.toggle-periodo button:first-child {
+    border-radius: 6px 0 0 6px;
+}
+
+.toggle-periodo button:last-child {
+    border-left: none;
+    border-radius: 0 6px 6px 0;
+}
+
+.toggle-periodo button[aria-pressed='false'] {
+    background: transparent;
+}
+
+.toggle-periodo button[aria-pressed='true'] {
+    background: var(--accent);
+    color: #fff;
+}

@@ -76,6 +76,16 @@ describe('asignacionEspacioService', () => {
         })
     })
 
+    it('listarAsignacionesEspacio envia busqueda como query param', async () => {
+        mockedApi.get.mockResolvedValue(response([asignacionBase]))
+
+        await listarAsignacionesEspacio({ busqueda: 'sala' })
+
+        expect(mockedApi.get).toHaveBeenCalledWith('/asignaciones-espacio', {
+            params: { busqueda: 'sala' },
+        })
+    })
+
     it('obtenerAsignacionEspacioPorId hace GET /asignaciones-espacio/:id', async () => {
         mockedApi.get.mockResolvedValue(response(asignacionBase))
 

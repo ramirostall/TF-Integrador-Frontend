@@ -1,10 +1,13 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { server } from '../../../test/mocks/server'
 import { AsignacionesEspacioPage } from '../AsignacionesEspacioPage'
+
+// Query string de cada GET /asignaciones-espacio que sale de la página.
+let pedidos: string[] = []
 
 function renderPage() {
     return render(
@@ -25,6 +28,20 @@ describe('AsignacionesEspacioPage', () => {
                 activo: true,
             }),
         )
+        pedidos = []
+        server.events.on('request:start', ({ request }) => {
+            const url = new URL(request.url)
+            if (
+                request.method === 'GET' &&
+                url.pathname.endsWith('/asignaciones-espacio')
+            ) {
+                pedidos.push(url.search)
+            }
+        })
+    })
+
+    afterEach(() => {
+        server.events.removeAllListeners()
     })
 
     it('carga y muestra asignaciones agrupadas por espacio', async () => {
@@ -40,20 +57,56 @@ describe('AsignacionesEspacioPage', () => {
         expect(screen.getByText('Lopez, Ana')).toBeInTheDocument()
     })
 
-    it('filtra asignaciones por busqueda', async () => {
+    it('filtra asignaciones por busqueda en el backend', async () => {
         const user = userEvent.setup()
         renderPage()
         await screen.findByRole('heading', { name: 'Gimnasio Adelante' })
 
-        const input = screen.getByPlaceholderText(/Buscar por profesional/)
+        const input = screen.getByLabelText('Buscar asignaciones')
         await user.type(input, 'Carlos')
 
+        await waitFor(() =>
+            expect(
+                screen.queryByRole('heading', { name: 'Gimnasio Adelante' }),
+            ).not.toBeInTheDocument(),
+        )
         expect(
             screen.getByRole('heading', { name: 'Consultorio Atras' }),
         ).toBeInTheDocument()
-        expect(
-            screen.queryByRole('heading', { name: 'Gimnasio Adelante' }),
-        ).not.toBeInTheDocument()
+    })
+
+    it('espera 300 ms sin tipear y hace una sola petición', async () => {
+        const user = userEvent.setup()
+        renderPage()
+        await screen.findByRole('heading', { name: 'Gimnasio Adelante' })
+        expect(pedidos).toEqual([''])
+
+        await user.type(screen.getByLabelText('Buscar asignaciones'), 'sala')
+        // Mientras se tipea todavía no salió ninguna búsqueda.
+        expect(pedidos).toEqual([''])
+
+        await waitFor(() => expect(pedidos).toEqual(['', '?busqueda=sala']))
+    })
+
+    it('borrar el texto restaura el listado completo', async () => {
+        const user = userEvent.setup()
+        renderPage()
+        await screen.findByRole('heading', { name: 'Gimnasio Adelante' })
+
+        const input = screen.getByLabelText('Buscar asignaciones')
+        await user.type(input, 'Carlos')
+        await waitFor(() =>
+            expect(
+                screen.queryByRole('heading', { name: 'Gimnasio Adelante' }),
+            ).not.toBeInTheDocument(),
+        )
+
+        await user.clear(input)
+        await waitFor(() =>
+            expect(
+                screen.getByRole('heading', { name: 'Gimnasio Adelante' }),
+            ).toBeInTheDocument(),
+        )
     })
 
     it('elimina una asignacion y la quita del listado', async () => {

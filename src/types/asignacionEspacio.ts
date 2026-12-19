@@ -53,4 +53,5 @@ export interface FiltrosAsignacionEspacio {
     espacioId?: number
     profesionalId?: number
     tipo?: TipoAsignacion
+    busqueda?: string
 }

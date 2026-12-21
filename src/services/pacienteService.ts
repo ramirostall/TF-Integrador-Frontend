@@ -2,6 +2,7 @@ import { api } from './api'
 import type {
     ActualizarPaciente,
     CrearPaciente,
+    CrearPacienteAdmin,
     Paciente,
 } from '../types/paciente'
 
@@ -23,6 +24,14 @@ export async function registrarPaciente(
     datos: CrearPaciente,
 ): Promise<Paciente> {
     const respuesta = await api.post<Paciente>('/pacientes', datos)
+
+    return respuesta.data
+}
+
+export async function crearPacienteComoAdmin(
+    datos: CrearPacienteAdmin,
+): Promise<Paciente> {
+    const respuesta = await api.post<Paciente>('/pacientes/admin', datos)
 
     return respuesta.data
 }

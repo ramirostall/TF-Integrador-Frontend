@@ -26,6 +26,9 @@ export interface CrearPaciente {
     recaptchaToken?: string
 }
 
+/** Alta hecha por un ADMIN: mismos datos, sin reCAPTCHA. */
+export type CrearPacienteAdmin = Omit<CrearPaciente, 'recaptchaToken'>
+
 export interface ActualizarPaciente {
     nombre?: string
     apellido?: string

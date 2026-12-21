@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { UsuariosPage } from '../UsuariosPage'
 import { server } from '../../../test/mocks/server'
+import { capturarDescargas, leerCsv } from '../../../test/descargas'
 
 // Query string de cada GET /usuarios que sale de la página.
 let pedidos: string[] = []
@@ -164,5 +165,67 @@ describe('UsuariosPage', () => {
         expect(
             await screen.findByText('No hay usuarios registrados.'),
         ).toBeInTheDocument()
+    })
+
+    describe('exportar CSV', () => {
+        it('exporta todos los usuarios con el estado legible', async () => {
+            const descargas = capturarDescargas()
+            const user = userEvent.setup()
+            renderPage()
+            await screen.findByText('admin@test.com')
+
+            await user.click(
+                screen.getByRole('button', { name: 'Exportar CSV' }),
+            )
+
+            const descarga = await descargas.ultima()
+            expect(descarga.nombreArchivo).toBe('usuarios.csv')
+            expect(leerCsv(descarga.contenido)).toEqual([
+                ['ID', 'Email', 'Rol', 'Estado'],
+                ['1', 'admin@test.com', 'ADMIN', 'Activo'],
+                ['2', 'pro@test.com', 'PROFESIONAL', 'Activo'],
+                ['3', 'paciente@test.com', 'PACIENTE', 'Inactivo'],
+            ])
+        })
+
+        it('exporta solo los resultados de la búsqueda', async () => {
+            const descargas = capturarDescargas()
+            const user = userEvent.setup()
+            renderPage()
+            await screen.findByText('admin@test.com')
+
+            await user.type(
+                screen.getByLabelText('Buscar usuarios'),
+                'inactivo',
+            )
+            await waitFor(() =>
+                expect(
+                    screen.queryByText('admin@test.com'),
+                ).not.toBeInTheDocument(),
+            )
+            await user.click(
+                screen.getByRole('button', { name: 'Exportar CSV' }),
+            )
+
+            expect(leerCsv((await descargas.ultima()).contenido)).toEqual([
+                ['ID', 'Email', 'Rol', 'Estado'],
+                ['3', 'paciente@test.com', 'PACIENTE', 'Inactivo'],
+            ])
+        })
+
+        it('no exporta nada si la búsqueda no trae resultados', async () => {
+            const descargas = capturarDescargas()
+            const user = userEvent.setup()
+            renderPage()
+            await screen.findByText('admin@test.com')
+
+            await user.type(screen.getByLabelText('Buscar usuarios'), 'zzz')
+            await screen.findByText('No se encontraron usuarios para «zzz».')
+
+            const boton = screen.getByRole('button', { name: 'Exportar CSV' })
+            expect(boton).toBeDisabled()
+            await user.click(boton)
+            expect(descargas.cantidad()).toBe(0)
+        })
     })
 })

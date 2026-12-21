@@ -34,8 +34,8 @@ export function CrearUsuarioPage() {
             <h1>Crear usuario</h1>
 
             <p>
-                El alta de pacientes se realiza desde el{' '}
-                <Link to="/registro">registro de pacientes</Link>.
+                El alta de pacientes se realiza desde{' '}
+                <Link to="/pacientes/nuevo">Crear paciente</Link>.
             </p>
 
             <form onSubmit={handleSubmit}>

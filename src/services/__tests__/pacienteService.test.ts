@@ -2,6 +2,7 @@ import type { AxiosResponse } from 'axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../api'
 import {
+    crearPacienteComoAdmin,
     desactivarPaciente,
     eliminarPaciente,
     listarPacientes,
@@ -81,6 +82,27 @@ describe('pacienteService', () => {
             id: 20,
         })
         expect(mockedApi.post).toHaveBeenCalledWith('/pacientes', payload)
+    })
+
+    it('crearPacienteComoAdmin hace POST /pacientes/admin sin reCAPTCHA', async () => {
+        const payload = {
+            email: 'nuevo@test.com',
+            password: 'secret123',
+            nombre: 'Ana',
+            apellido: 'Pérez',
+            dni: '12345678',
+            telefono: '123456789',
+            fechaNacimiento: '1990-01-01',
+            direccion: 'Calle 1',
+        }
+        mockedApi.post.mockResolvedValue(
+            response({ ...pacienteBase, ...payload, id: 21 }),
+        )
+
+        await expect(crearPacienteComoAdmin(payload)).resolves.toMatchObject({
+            id: 21,
+        })
+        expect(mockedApi.post).toHaveBeenCalledWith('/pacientes/admin', payload)
     })
 
     it('listarPacientes hace GET /pacientes', async () => {

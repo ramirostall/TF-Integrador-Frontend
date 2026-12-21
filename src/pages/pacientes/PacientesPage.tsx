@@ -73,6 +73,10 @@ export function PacientesPage() {
         <main>
             <h1>Pacientes</h1>
 
+            <p>
+                <Link to="/pacientes/nuevo">Crear paciente</Link>
+            </p>
+
             {error && (
                 <p role="alert" className="mensaje-error">
                     {error}

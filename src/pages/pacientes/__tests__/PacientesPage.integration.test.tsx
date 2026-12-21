@@ -42,6 +42,13 @@ describe('PacientesPage', () => {
         expect(screen.getByText('ana@test.com')).toBeInTheDocument()
     })
 
+    it('ofrece el alta de pacientes', () => {
+        renderPage()
+        expect(
+            screen.getByRole('link', { name: 'Crear paciente' }),
+        ).toHaveAttribute('href', '/pacientes/nuevo')
+    })
+
     it('busca en el backend por nombre, dni o email', async () => {
         const user = userEvent.setup()
         renderPage()

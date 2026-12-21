@@ -14,6 +14,7 @@ import { UsuariosPage } from './pages/usuarios/UsuariosPage'
 import { CrearUsuarioPage } from './pages/usuarios/CrearUsuarioPage'
 import { DetalleUsuarioPage } from './pages/usuarios/DetalleUsuarioPage'
 import { PacientesPage } from './pages/pacientes/PacientesPage'
+import { CrearPacientePage } from './pages/pacientes/CrearPacientePage'
 import { DetallePacientePage } from './pages/pacientes/DetallePacientePage'
 import { EstudiosPage } from './pages/estudios/EstudiosPage'
 import { CrearEstudioPage } from './pages/estudios/CrearEstudioPage'
@@ -112,6 +113,15 @@ function App() {
                         element={
                             <RutaPorRol roles={['ADMIN']}>
                                 <PacientesPage />
+                            </RutaPorRol>
+                        }
+                    />
+
+                    <Route
+                        path="pacientes/nuevo"
+                        element={
+                            <RutaPorRol roles={['ADMIN']}>
+                                <CrearPacientePage />
                             </RutaPorRol>
                         }
                     />

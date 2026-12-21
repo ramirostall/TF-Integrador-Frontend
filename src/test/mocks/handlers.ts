@@ -150,6 +150,10 @@ export const handlers = [
             ? HttpResponse.json(paciente)
             : HttpResponse.json({ mensaje: 'No encontrado' }, { status: 404 })
     }),
+    http.post('*/pacientes/admin', async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>
+        return HttpResponse.json({ id: 51, ...body }, { status: 201 })
+    }),
     http.post('*/pacientes', async ({ request }) => {
         const body = (await request.json()) as Record<string, unknown>
         return HttpResponse.json({ id: 50, ...body }, { status: 201 })

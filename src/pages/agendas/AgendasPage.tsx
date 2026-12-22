@@ -41,7 +41,9 @@ export function AgendasPage() {
     const [error, setError] = useState('')
     const [desactivando, setDesactivando] = useState<number | null>(null)
 
-    const esAdmin = obtenerUsuarioGuardado()?.rol === 'ADMIN'
+    const usuario = obtenerUsuarioGuardado()
+    const esAdmin = usuario?.rol === 'ADMIN'
+    const esPaciente = usuario?.rol === 'PACIENTE'
 
     // La búsqueda la resuelve el backend, recién cuando el usuario deja de
     // tipear. Los selects de filtros no pasan por el debounce.
@@ -283,36 +285,32 @@ export function AgendasPage() {
                 ))
             ) : (
                 <>
-                    {gruposPaginados.map((grupo) => (
-                        <section key={grupo.profesional.id}>
-                            <h2>
-                                {grupo.profesional.apellido},{' '}
-                                {grupo.profesional.nombre} -{' '}
-                                {grupo.profesional.especialidad}
-                            </h2>
+                    <ul
+                        className="tarjetas"
+                        aria-label="Agendas por profesional"
+                    >
+                        {gruposPaginados.map((grupo) => (
+                            <li key={grupo.profesional.id} className="tarjeta">
+                                <h2>
+                                    {grupo.profesional.apellido},{' '}
+                                    {grupo.profesional.nombre} -{' '}
+                                    {grupo.profesional.especialidad}
+                                </h2>
+                                <p>Matrícula: {grupo.profesional.matricula}</p>
 
-                            <table>
-                                <thead>
-                                    <tr>
-                                        <th>ID</th>
-                                        <th>Día</th>
-                                        <th>Horario</th>
-                                        <th>Duración</th>
-                                        <th>Estado</th>
-                                        <th>Acciones</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
+                                <ul className="agendas-profesional">
                                     {grupo.agendas.map((agenda) => (
-                                        <tr key={agenda.id}>
-                                            <td>{agenda.id}</td>
-                                            <td>{agenda.diaSemana}</td>
-                                            <td>
+                                        <li key={agenda.id}>
+                                            <p>
+                                                <strong>
+                                                    {agenda.diaSemana}
+                                                </strong>{' '}
+                                                ·{' '}
                                                 {agenda.horaInicio.slice(0, 5)}{' '}
-                                                - {agenda.horaFin.slice(0, 5)}
-                                            </td>
-                                            <td>{agenda.duracionTurno} min</td>
-                                            <td>
+                                                - {agenda.horaFin.slice(0, 5)} ·{' '}
+                                                {agenda.duracionTurno} min
+                                            </p>
+                                            <p>
                                                 <span
                                                     className={
                                                         agenda.activo
@@ -324,42 +322,49 @@ export function AgendasPage() {
                                                         ? 'Activa'
                                                         : 'Inactiva'}
                                                 </span>
-                                            </td>
-                                            <td>
-                                                <div className="acciones">
+                                            </p>
+                                            <div className="acciones">
+                                                {esPaciente ? (
+                                                    agenda.activo ? (
+                                                        <Link
+                                                            to={`/turnos/nuevo?profesionalId=${agenda.profesionalId}&agendaId=${agenda.id}`}
+                                                        >
+                                                            Pedir turno
+                                                        </Link>
+                                                    ) : null
+                                                ) : (
                                                     <Link
                                                         to={`/agendas/${agenda.id}`}
                                                     >
                                                         Ver
                                                     </Link>
-                                                    {esAdmin &&
-                                                        agenda.activo && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() =>
-                                                                    manejarDesactivar(
-                                                                        agenda.id,
-                                                                    )
-                                                                }
-                                                                disabled={
-                                                                    desactivando ===
-                                                                    agenda.id
-                                                                }
-                                                            >
-                                                                {desactivando ===
-                                                                agenda.id
-                                                                    ? 'Desactivando...'
-                                                                    : 'Desactivar'}
-                                                            </button>
-                                                        )}
-                                                </div>
-                                            </td>
-                                        </tr>
+                                                )}
+                                                {esAdmin && agenda.activo && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            manejarDesactivar(
+                                                                agenda.id,
+                                                            )
+                                                        }
+                                                        disabled={
+                                                            desactivando ===
+                                                            agenda.id
+                                                        }
+                                                    >
+                                                        {desactivando ===
+                                                        agenda.id
+                                                            ? 'Desactivando...'
+                                                            : 'Desactivar'}
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </li>
                                     ))}
-                                </tbody>
-                            </table>
-                        </section>
-                    ))}
+                                </ul>
+                            </li>
+                        ))}
+                    </ul>
 
                     <p>
                         Página {paginaSegura} de {totalPaginas}

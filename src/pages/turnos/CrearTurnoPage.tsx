@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { obtenerUsuarioGuardado } from '../../services/authService'
 import { listarPacientes } from '../../services/pacienteService'
 import { listarProfesionales } from '../../services/profesionalService'
@@ -16,7 +16,12 @@ function claveHorario(horario: HorarioLibre): string {
 
 export function CrearTurnoPage() {
     const navigate = useNavigate()
+    const [searchParams] = useSearchParams()
     const esAdmin = obtenerUsuarioGuardado()?.rol === 'ADMIN'
+    const profesionalIdInicial = searchParams.get('profesionalId') ?? ''
+    const [agendaIdFiltro, setAgendaIdFiltro] = useState(
+        searchParams.get('agendaId') ?? '',
+    )
 
     const [pacientes, setPacientes] = useState<Paciente[]>([])
     const [profesionales, setProfesionales] = useState<Profesional[]>([])
@@ -24,7 +29,7 @@ export function CrearTurnoPage() {
     const [horarios, setHorarios] = useState<HorarioLibre[] | null>(null)
 
     const [pacienteId, setPacienteId] = useState('')
-    const [profesionalId, setProfesionalId] = useState('')
+    const [profesionalId, setProfesionalId] = useState(profesionalIdInicial)
     const [fecha, setFecha] = useState('')
     const [horarioElegido, setHorarioElegido] = useState('')
     const [motivo, setMotivo] = useState('')
@@ -74,7 +79,15 @@ export function CrearTurnoPage() {
                     Number(profesionalId),
                     fecha,
                 )
-                if (vigente) setHorarios(libres)
+                if (vigente) {
+                    setHorarios(
+                        agendaIdFiltro
+                            ? libres.filter(
+                                  (h) => String(h.agendaId) === agendaIdFiltro,
+                              )
+                            : libres,
+                    )
+                }
             } catch (error) {
                 if (vigente) {
                     setHorarios([])
@@ -93,10 +106,11 @@ export function CrearTurnoPage() {
         return () => {
             vigente = false
         }
-    }, [profesionalId, fecha])
+    }, [profesionalId, fecha, agendaIdFiltro])
 
     function handleCambiarProfesional(valor: string) {
         setProfesionalId(valor)
+        setAgendaIdFiltro('')
         setHorarios(null)
         setHorarioElegido('')
     }

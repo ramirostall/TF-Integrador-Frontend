@@ -210,6 +210,16 @@ export function DetalleProfesionalPage() {
                         )}
                     </dl>
 
+                    {usuario?.rol === 'PACIENTE' && (
+                        <p>
+                            <Link
+                                to={`/turnos/nuevo?profesionalId=${profesional.id}`}
+                            >
+                                Pedir turno con este profesional
+                            </Link>
+                        </p>
+                    )}
+
                     {puedeEditar && (
                         <button type="button" onClick={handleEditar}>
                             Editar

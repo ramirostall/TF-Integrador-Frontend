@@ -924,14 +924,6 @@ th {
     pointer-events: none;
 }
 
-.plano-slot-ocupado .plano-slot-nombre,
-.plano-slot-ocupado .plano-slot-estado {
-    paint-order: stroke fill;
-    stroke: rgba(255, 255, 255, 0.85);
-    stroke-width: 3px;
-    stroke-linejoin: round;
-}
-
 .mapa-espacios-detalle {
     padding: 14px;
     border: 1px solid var(--border);

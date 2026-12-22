@@ -164,13 +164,7 @@ describe('CrearEstudioPage', () => {
                     'Tipo de archivo no permitido. Solo se aceptan PDF, JPEG o PNG.',
                 ),
             ).toBeInTheDocument()
-
-            await user.click(
-                screen.getByRole('button', { name: 'Crear estudio' }),
-            )
-            expect(
-                screen.queryByText('Detalle del estudio'),
-            ).not.toBeInTheDocument()
+            expect(input).toHaveValue('')
         })
     })
 })

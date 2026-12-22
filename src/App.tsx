@@ -232,9 +232,7 @@ function App() {
                     <Route
                         path="espacios"
                         element={
-                            <RutaPorRol
-                                roles={['ADMIN', 'PROFESIONAL', 'PACIENTE']}
-                            >
+                            <RutaPorRol roles={['ADMIN', 'PROFESIONAL']}>
                                 <EspaciosPage />
                             </RutaPorRol>
                         }
@@ -252,9 +250,7 @@ function App() {
                     <Route
                         path="espacios/:id"
                         element={
-                            <RutaPorRol
-                                roles={['ADMIN', 'PROFESIONAL', 'PACIENTE']}
-                            >
+                            <RutaPorRol roles={['ADMIN', 'PROFESIONAL']}>
                                 <DetalleEspacioPage />
                             </RutaPorRol>
                         }

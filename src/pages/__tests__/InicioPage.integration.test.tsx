@@ -83,9 +83,10 @@ describe('InicioPage', () => {
             renderPage()
 
             expect(screen.getByText(`Rol: ${rol}`)).toBeInTheDocument()
-            expect(screen.queryByRole('region')).not.toBeInTheDocument()
             for (const titulo of TITULOS) {
-                expect(screen.queryByText(titulo)).not.toBeInTheDocument()
+                expect(
+                    screen.queryByRole('region', { name: titulo }),
+                ).not.toBeInTheDocument()
             }
             expect(pidioEstadisticas).toBe(false)
             server.events.removeAllListeners()

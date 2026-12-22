@@ -16,6 +16,7 @@ import type {
 import { obtenerMensajeError } from '../../utils/errores'
 import { exportarCsv } from '../../utils/exportar'
 import { useDebounce } from '../../hooks/useDebounce'
+import { MapaEspacios } from '../../components/espacios/MapaEspacios'
 
 const ELEMENTOS_POR_PAGINA = 10
 const LARGO_MAXIMO_BUSQUEDA = 100
@@ -174,6 +175,8 @@ export function EspaciosPage() {
                     <Link to="/espacios/nuevo">Nuevo espacio</Link>
                 </p>
             )}
+
+            <MapaEspacios />
 
             {error && (
                 <p role="alert" className="mensaje-error">

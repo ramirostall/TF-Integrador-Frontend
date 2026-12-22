@@ -47,10 +47,10 @@ describe('AgendasPage', () => {
 
         expect(screen.getByText('Cargando agendas...')).toBeInTheDocument()
         expect(
-            await screen.findByRole('cell', { name: 'LUNES' }),
+            await screen.findByText('LUNES', { selector: 'strong' }),
         ).toBeInTheDocument()
         expect(
-            screen.getByRole('cell', { name: 'MIERCOLES' }),
+            screen.getByText('MIERCOLES', { selector: 'strong' }),
         ).toBeInTheDocument()
         expect(screen.getAllByText(/Lopez, Ana/)).toHaveLength(1)
     })
@@ -118,34 +118,36 @@ describe('AgendasPage', () => {
 
         const user = userEvent.setup()
         renderPage()
-        await screen.findByRole('cell', { name: 'LUNES' })
+        await screen.findByText('LUNES', { selector: 'strong' })
 
         const input = screen.getByLabelText('Buscar agendas')
 
         await user.type(input, 'Diaz')
         await waitFor(() =>
             expect(
-                screen.queryByRole('cell', { name: 'LUNES' }),
+                screen.queryByText('LUNES', { selector: 'strong' }),
             ).not.toBeInTheDocument(),
         )
         expect(
-            screen.getByRole('cell', { name: 'MIERCOLES' }),
+            screen.getByText('MIERCOLES', { selector: 'strong' }),
         ).toBeInTheDocument()
 
         await user.clear(input)
         await user.type(input, '1')
         await waitFor(() =>
             expect(
-                screen.queryByRole('cell', { name: 'MIERCOLES' }),
+                screen.queryByText('MIERCOLES', { selector: 'strong' }),
             ).not.toBeInTheDocument(),
         )
-        expect(screen.getByRole('cell', { name: 'LUNES' })).toBeInTheDocument()
+        expect(
+            screen.getByText('LUNES', { selector: 'strong' }),
+        ).toBeInTheDocument()
     })
 
     it('espera 300 ms sin tipear y hace una sola petición', async () => {
         const user = userEvent.setup()
         renderPage()
-        await screen.findByRole('cell', { name: 'LUNES' })
+        await screen.findByText('LUNES', { selector: 'strong' })
         expect(pedidos).toEqual([''])
 
         await user.type(screen.getByLabelText('Buscar agendas'), 'cardiologia')
@@ -160,31 +162,31 @@ describe('AgendasPage', () => {
     it('borrar el texto restaura el listado completo', async () => {
         const user = userEvent.setup()
         renderPage()
-        await screen.findByRole('cell', { name: 'LUNES' })
+        await screen.findByText('LUNES', { selector: 'strong' })
 
         const input = screen.getByLabelText('Buscar agendas')
         await user.type(input, 'zzz')
         await waitFor(() =>
             expect(
-                screen.queryByRole('cell', { name: 'LUNES' }),
+                screen.queryByText('LUNES', { selector: 'strong' }),
             ).not.toBeInTheDocument(),
         )
 
         await user.clear(input)
         await waitFor(() =>
             expect(
-                screen.getByRole('cell', { name: 'LUNES' }),
+                screen.getByText('LUNES', { selector: 'strong' }),
             ).toBeInTheDocument(),
         )
         expect(
-            screen.getByRole('cell', { name: 'MIERCOLES' }),
+            screen.getByText('MIERCOLES', { selector: 'strong' }),
         ).toBeInTheDocument()
     })
 
     it('muestra mensaje cuando la búsqueda no tiene resultados', async () => {
         const user = userEvent.setup()
         renderPage()
-        await screen.findByRole('cell', { name: 'LUNES' })
+        await screen.findByText('LUNES', { selector: 'strong' })
 
         await user.type(screen.getByLabelText('Buscar agendas'), 'zzz')
         expect(
@@ -195,24 +197,24 @@ describe('AgendasPage', () => {
     it('filtra por día con el select', async () => {
         const user = userEvent.setup()
         renderPage()
-        await screen.findByRole('cell', { name: 'LUNES' })
+        await screen.findByText('LUNES', { selector: 'strong' })
 
         await user.selectOptions(screen.getByLabelText('Día'), 'MIERCOLES')
 
         await waitFor(() =>
             expect(
-                screen.queryByRole('cell', { name: 'LUNES' }),
+                screen.queryByText('LUNES', { selector: 'strong' }),
             ).not.toBeInTheDocument(),
         )
         expect(
-            screen.getByRole('cell', { name: 'MIERCOLES' }),
+            screen.getByText('MIERCOLES', { selector: 'strong' }),
         ).toBeInTheDocument()
     })
 
     it('muestra error cuando llega un día inválido', async () => {
         const user = userEvent.setup()
         renderPage()
-        await screen.findByRole('cell', { name: 'LUNES' })
+        await screen.findByText('LUNES', { selector: 'strong' })
 
         const select = screen.getByLabelText('Día')
         // Agrega una opción inválida para poder seleccionarla y cubrir el 400.
@@ -229,23 +231,23 @@ describe('AgendasPage', () => {
     it('combina búsqueda con día', async () => {
         const user = userEvent.setup()
         renderPage()
-        await screen.findByRole('cell', { name: 'LUNES' })
+        await screen.findByText('LUNES', { selector: 'strong' })
 
         await user.selectOptions(screen.getByLabelText('Día'), 'LUNES')
         await waitFor(() =>
             expect(
-                screen.queryByRole('cell', { name: 'MIERCOLES' }),
+                screen.queryByText('MIERCOLES', { selector: 'strong' }),
             ).not.toBeInTheDocument(),
         )
 
         await user.type(screen.getByLabelText('Buscar agendas'), 'Lopez')
         await waitFor(() =>
             expect(
-                screen.getByRole('cell', { name: 'LUNES' }),
+                screen.getByText('LUNES', { selector: 'strong' }),
             ).toBeInTheDocument(),
         )
         expect(
-            screen.queryByRole('cell', { name: 'MIERCOLES' }),
+            screen.queryByText('MIERCOLES', { selector: 'strong' }),
         ).not.toBeInTheDocument()
     })
 
@@ -270,20 +272,22 @@ describe('AgendasPage', () => {
         expect(await screen.findByText('Página 2 de 2')).toBeInTheDocument()
     })
 
-    it('desactiva una agenda y actualiza la fila', async () => {
+    it('desactiva una agenda y actualiza su estado en la tarjeta', async () => {
         vi.spyOn(window, 'confirm').mockReturnValue(true)
         const user = userEvent.setup()
         renderPage()
-        await screen.findByRole('cell', { name: 'LUNES' })
+        await screen.findByText('LUNES', { selector: 'strong' })
 
-        const fila = screen.getByRole('cell', { name: 'LUNES' }).closest('tr')!
+        const agenda = screen
+            .getByText('LUNES', { selector: 'strong' })
+            .closest('li')!
         await user.click(
-            within(fila).getByRole('button', { name: 'Desactivar' }),
+            within(agenda).getByRole('button', { name: 'Desactivar' }),
         )
 
-        expect(await within(fila).findByText('Inactiva')).toBeInTheDocument()
+        expect(await within(agenda).findByText('Inactiva')).toBeInTheDocument()
         expect(
-            within(fila).queryByRole('button', { name: 'Desactivar' }),
+            within(agenda).queryByRole('button', { name: 'Desactivar' }),
         ).not.toBeInTheDocument()
     })
 

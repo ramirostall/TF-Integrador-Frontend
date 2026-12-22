@@ -12,7 +12,7 @@ export function Layout() {
 
     return (
         <>
-            <header>
+            <header className="site-header">
                 <nav>
                     <Link to="/">Inicio</Link>
 
@@ -22,12 +22,18 @@ export function Layout() {
 
                     <Link to="/mi-cuenta">Mi cuenta</Link>
 
-                    <Link to="/estudios">Estudios</Link>
+                    <Link to="/estudios">
+                        {usuario?.rol === 'PACIENTE'
+                            ? 'Mis Estudios'
+                            : 'Estudios'}
+                    </Link>
                     <Link to="/agendas">Agendas</Link>
-                    <Link to="/espacios">Espacios</Link>
                     {(usuario?.rol === 'ADMIN' ||
                         usuario?.rol === 'PROFESIONAL') && (
-                        <Link to="/asignaciones-espacio">Asignaciones</Link>
+                        <>
+                            <Link to="/espacios">Espacios</Link>
+                            <Link to="/asignaciones-espacio">Asignaciones</Link>
+                        </>
                     )}
                     {(usuario?.rol === 'ADMIN' ||
                         usuario?.rol === 'PROFESIONAL') && (
@@ -43,7 +49,11 @@ export function Layout() {
                     {(usuario?.rol === 'ADMIN' ||
                         usuario?.rol === 'PROFESIONAL' ||
                         usuario?.rol === 'PACIENTE') && (
-                        <Link to="/autorizaciones">Autorizaciones</Link>
+                        <Link to="/autorizaciones">
+                            {usuario?.rol === 'PACIENTE'
+                                ? 'Mis Autorizaciones'
+                                : 'Autorizaciones'}
+                        </Link>
                     )}
 
                     {usuario?.rol === 'ADMIN' && (

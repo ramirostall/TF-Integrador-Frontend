@@ -12,7 +12,7 @@ export function Layout() {
 
     return (
         <>
-            <header>
+            <header className="site-header">
                 <nav>
                     <Link to="/">Inicio</Link>
 

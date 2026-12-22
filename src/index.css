@@ -137,7 +137,7 @@ code {
     background: var(--code-bg);
 }
 
-header {
+.site-header {
     width: 100%;
     background: var(--verde-bosque);
     border-bottom: 1px solid var(--verde-noche);
@@ -145,7 +145,7 @@ header {
     box-sizing: border-box;
 }
 
-header nav {
+.site-header nav {
     max-width: 1126px;
     margin: 0 auto;
     display: flex;
@@ -155,24 +155,24 @@ header nav {
     gap: 12px 20px;
 }
 
-header nav a {
+.site-header nav a {
     color: var(--crema-salvia);
     text-decoration: none;
 }
 
-header nav a:hover {
+.site-header nav a:hover {
     color: #fff;
     text-decoration: underline;
     text-underline-offset: 3px;
 }
 
-header nav button {
+.site-header nav button {
     background: transparent;
     border-color: color-mix(in srgb, var(--crema-salvia) 45%, transparent);
     color: var(--crema-salvia);
 }
 
-header nav button:hover:not(:disabled) {
+.site-header nav button:hover:not(:disabled) {
     background: color-mix(in srgb, var(--crema-salvia) 12%, transparent);
     border-color: var(--crema-salvia);
     color: #fff;
@@ -475,18 +475,24 @@ th {
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 12px;
+    margin: -16px -16px 12px;
+    padding: 16px;
+    background: var(--verde-bosque);
+    border-radius: 8px 8px 0 0;
+    color: var(--crema-salvia);
 }
 
 .tarjeta-grafico-encabezado h2 {
     margin: 0;
     font-size: 18px;
     font-weight: 600;
+    color: var(--crema-salvia);
 }
 
 .tarjeta-grafico-encabezado p {
-    margin: 2px 0 0;
+    margin: 4px 0 0;
     font-size: 14px;
+    color: color-mix(in srgb, var(--crema-salvia) 78%, white);
 }
 
 .grafico-estado {
@@ -540,6 +546,37 @@ th {
 .toggle-periodo button[aria-pressed='true'] {
     background: var(--accent);
     color: #fff;
+}
+
+.tarjeta-grafico .toggle-periodo button {
+    border-color: color-mix(in srgb, var(--crema-salvia) 45%, transparent);
+    color: var(--crema-salvia);
+}
+
+.tarjeta-grafico .toggle-periodo button[aria-pressed='false'] {
+    background: transparent;
+}
+
+.tarjeta-grafico
+    .toggle-periodo
+    button[aria-pressed='false']:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--crema-salvia) 12%, transparent);
+    border-color: var(--crema-salvia);
+    color: #fff;
+}
+
+.tarjeta-grafico .toggle-periodo button[aria-pressed='true'] {
+    background: var(--crema-salvia);
+    border-color: var(--crema-salvia);
+    color: var(--verde-noche);
+}
+
+.tarjeta-grafico
+    .toggle-periodo
+    button[aria-pressed='true']:hover:not(:disabled) {
+    background: #fff;
+    border-color: #fff;
+    color: var(--verde-noche);
 }
 
 /* Inicio / landing */

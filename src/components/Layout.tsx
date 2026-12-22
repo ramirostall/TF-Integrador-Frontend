@@ -22,7 +22,11 @@ export function Layout() {
 
                     <Link to="/mi-cuenta">Mi cuenta</Link>
 
-                    <Link to="/estudios">Estudios</Link>
+                    <Link to="/estudios">
+                        {usuario?.rol === 'PACIENTE'
+                            ? 'Mis Estudios'
+                            : 'Estudios'}
+                    </Link>
                     <Link to="/agendas">Agendas</Link>
                     <Link to="/espacios">Espacios</Link>
                     {(usuario?.rol === 'ADMIN' ||
@@ -43,7 +47,11 @@ export function Layout() {
                     {(usuario?.rol === 'ADMIN' ||
                         usuario?.rol === 'PROFESIONAL' ||
                         usuario?.rol === 'PACIENTE') && (
-                        <Link to="/autorizaciones">Autorizaciones</Link>
+                        <Link to="/autorizaciones">
+                            {usuario?.rol === 'PACIENTE'
+                                ? 'Mis Autorizaciones'
+                                : 'Autorizaciones'}
+                        </Link>
                     )}
 
                     {usuario?.rol === 'ADMIN' && (

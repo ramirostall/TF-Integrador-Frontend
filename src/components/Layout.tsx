@@ -28,10 +28,12 @@ export function Layout() {
                             : 'Estudios'}
                     </Link>
                     <Link to="/agendas">Agendas</Link>
-                    <Link to="/espacios">Espacios</Link>
                     {(usuario?.rol === 'ADMIN' ||
                         usuario?.rol === 'PROFESIONAL') && (
-                        <Link to="/asignaciones-espacio">Asignaciones</Link>
+                        <>
+                            <Link to="/espacios">Espacios</Link>
+                            <Link to="/asignaciones-espacio">Asignaciones</Link>
+                        </>
                     )}
                     {(usuario?.rol === 'ADMIN' ||
                         usuario?.rol === 'PROFESIONAL') && (

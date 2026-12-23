@@ -444,6 +444,7 @@ export const autorizacionesFixture: AutorizacionEstudio[] = [
         fechaAutorizacion: '2026-03-06',
         fechaVencimiento: '2026-09-06',
         estado: 'DISPONIBLE',
+        estudio: { id: 2, tipo: 'Radiografía de tórax' },
         profesional: {
             id: 1,
             nombre: 'Ana',
@@ -458,6 +459,7 @@ export const autorizacionesFixture: AutorizacionEstudio[] = [
         fechaAutorizacion: '2026-01-15',
         fechaVencimiento: '2026-07-15',
         estado: 'VENCIDO',
+        estudio: { id: 1, tipo: 'Hemograma completo' },
         profesional: {
             id: 2,
             nombre: 'Carlos',

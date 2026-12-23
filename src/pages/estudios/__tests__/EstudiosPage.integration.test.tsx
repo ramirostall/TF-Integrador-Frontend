@@ -1,15 +1,31 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { EstudiosPage } from '../EstudiosPage'
 import { iniciarSesionComo } from '../../../test/sesion'
 import { server } from '../../../test/mocks/server'
 
-function renderPage() {
+// Ruta + query string de cada GET de estudios o perfil que sale de la página.
+let pedidos: string[] = []
+
+beforeEach(() => {
+    pedidos = []
+    server.events.on('request:start', ({ request }) => {
+        const url = new URL(request.url)
+        if (
+            request.method === 'GET' &&
+            /\/(estudios(\/paciente\/\d+)?|pacientes\/me)$/.test(url.pathname)
+        ) {
+            pedidos.push(url.pathname.replace(/^.*\/api/, '') + url.search)
+        }
+    })
+})
+
+function renderPage(ruta = '/estudios') {
     return render(
-        <MemoryRouter>
+        <MemoryRouter initialEntries={[ruta]}>
             <EstudiosPage />
         </MemoryRouter>,
     )
@@ -17,6 +33,7 @@ function renderPage() {
 
 describe('EstudiosPage', () => {
     afterEach(() => {
+        server.events.removeAllListeners()
         localStorage.clear()
     })
 
@@ -78,7 +95,7 @@ describe('EstudiosPage', () => {
             expect(alerta).toHaveTextContent('Error al cargar')
         })
 
-        it('filtra estudios por criterio de búsqueda', async () => {
+        it('busca en el backend por tipo o por paciente', async () => {
             const user = userEvent.setup()
             renderPage()
             await screen.findByText('Hemograma completo')
@@ -86,13 +103,81 @@ describe('EstudiosPage', () => {
             const input = screen.getByPlaceholderText(
                 /Buscar por ID, paciente, tipo, fecha o descripción/,
             )
-            await user.clear(input)
             await user.type(input, 'Radiografía')
 
+            await waitFor(() =>
+                expect(
+                    screen.queryByText('Hemograma completo'),
+                ).not.toBeInTheDocument(),
+            )
             expect(screen.getByText('Radiografía de tórax')).toBeInTheDocument()
+
+            await user.clear(input)
+            await user.type(input, 'Pérez')
             expect(
-                screen.queryByText('Hemograma completo'),
+                await screen.findByText('Hemograma completo'),
+            ).toBeInTheDocument()
+            expect(
+                screen.queryByText('Radiografía de tórax'),
             ).not.toBeInTheDocument()
+        })
+
+        it('espera 300 ms sin tipear y hace una sola petición', async () => {
+            const user = userEvent.setup()
+            renderPage()
+            await screen.findByText('Hemograma completo')
+            expect(pedidos).toEqual(['/estudios'])
+
+            await user.type(screen.getByLabelText('Buscar estudios'), 'Hemo')
+            // Mientras se tipea todavía no salió ninguna búsqueda.
+            expect(pedidos).toEqual(['/estudios'])
+
+            await waitFor(() =>
+                expect(
+                    screen.queryByText('Radiografía de tórax'),
+                ).not.toBeInTheDocument(),
+            )
+            expect(pedidos).toEqual(['/estudios', '/estudios?busqueda=Hemo'])
+        })
+
+        it('una búsqueda sin resultados mantiene visible el buscador', async () => {
+            const user = userEvent.setup()
+            renderPage()
+            await screen.findByText('Hemograma completo')
+
+            const input = screen.getByLabelText('Buscar estudios')
+            await user.type(input, 'zzz')
+
+            expect(
+                await screen.findByText(
+                    'No se encontraron estudios para «zzz».',
+                ),
+            ).toBeInTheDocument()
+            expect(input).toBeInTheDocument()
+            expect(input).toHaveValue('zzz')
+            expect(
+                screen.getByRole('button', { name: 'Exportar CSV' }),
+            ).toBeDisabled()
+        })
+
+        it('con el filtro de paciente busca solo en sus estudios y muestra su nombre', async () => {
+            const user = userEvent.setup()
+            renderPage('/estudios?pacienteId=10')
+
+            expect(
+                await screen.findByText(
+                    /Mostrando estudios del paciente Pérez, Ana/,
+                ),
+            ).toBeInTheDocument()
+            await screen.findByText('Hemograma completo')
+
+            await user.type(screen.getByLabelText('Buscar estudios'), 'rutina')
+            await waitFor(() =>
+                expect(pedidos).toContain(
+                    '/estudios/paciente/10?busqueda=rutina',
+                ),
+            )
+            expect(pedidos).not.toContain('/estudios')
         })
 
         it('pagina los resultados cuando hay más de 10 estudios', async () => {
@@ -141,6 +226,25 @@ describe('EstudiosPage', () => {
             expect(
                 screen.getByRole('link', { name: 'Crear estudio' }),
             ).toBeInTheDocument()
+        })
+
+        it('busca en sus estudios pidiendo el perfil una sola vez', async () => {
+            const user = userEvent.setup()
+            renderPage()
+            await screen.findByText('Hemograma completo')
+
+            await user.type(screen.getByLabelText('Buscar estudios'), 'zzz')
+            expect(
+                await screen.findByText(
+                    'No se encontraron estudios para «zzz».',
+                ),
+            ).toBeInTheDocument()
+
+            expect(pedidos).toEqual([
+                '/pacientes/me',
+                '/estudios/paciente/10',
+                '/estudios/paciente/10?busqueda=zzz',
+            ])
         })
     })
 

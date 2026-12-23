@@ -1,8 +1,10 @@
 import { api } from './api'
 import type { CrearEstudio, Estudio, RespuestaArchivo } from '../types/estudio'
 
-export async function listarEstudios(): Promise<Estudio[]> {
-    const respuesta = await api.get<Estudio[]>('/estudios')
+export async function listarEstudios(busqueda?: string): Promise<Estudio[]> {
+    const respuesta = await api.get<Estudio[]>('/estudios', {
+        params: busqueda ? { busqueda } : {},
+    })
     return respuesta.data
 }
 
@@ -13,9 +15,11 @@ export async function obtenerEstudioPorId(id: number): Promise<Estudio> {
 
 export async function listarEstudiosPaciente(
     pacienteId: number,
+    busqueda?: string,
 ): Promise<Estudio[]> {
     const respuesta = await api.get<Estudio[]>(
         `/estudios/paciente/${pacienteId}`,
+        { params: busqueda ? { busqueda } : {} },
     )
 
     return respuesta.data

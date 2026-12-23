@@ -52,7 +52,19 @@ describe('estudioService', () => {
             mockedApi.get.mockResolvedValue(response(data))
 
             await expect(listarEstudios()).resolves.toEqual(data)
-            expect(mockedApi.get).toHaveBeenCalledWith('/estudios')
+            expect(mockedApi.get).toHaveBeenCalledWith('/estudios', {
+                params: {},
+            })
+        })
+
+        it('manda la búsqueda como query param', async () => {
+            mockedApi.get.mockResolvedValue(response([]))
+
+            await listarEstudios('radio')
+
+            expect(mockedApi.get).toHaveBeenCalledWith('/estudios', {
+                params: { busqueda: 'radio' },
+            })
         })
 
         it('propaga el error si falla la petición', async () => {
@@ -83,7 +95,25 @@ describe('estudioService', () => {
             mockedApi.get.mockResolvedValue(response(data))
 
             await expect(listarEstudiosPaciente(10)).resolves.toEqual(data)
-            expect(mockedApi.get).toHaveBeenCalledWith('/estudios/paciente/10')
+            expect(mockedApi.get).toHaveBeenCalledWith(
+                '/estudios/paciente/10',
+                {
+                    params: {},
+                },
+            )
+        })
+
+        it('manda la búsqueda como query param', async () => {
+            mockedApi.get.mockResolvedValue(response([]))
+
+            await listarEstudiosPaciente(10, 'sangre')
+
+            expect(mockedApi.get).toHaveBeenCalledWith(
+                '/estudios/paciente/10',
+                {
+                    params: { busqueda: 'sangre' },
+                },
+            )
         })
     })
 

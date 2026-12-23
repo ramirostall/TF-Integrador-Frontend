@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { obtenerUsuarioGuardado } from '../../services/authService'
 import {
@@ -6,23 +6,29 @@ import {
     listarEstudiosPaciente,
 } from '../../services/estudioService'
 import {
-    listarPacientes,
     obtenerMiPerfil,
+    obtenerPacientePorId,
 } from '../../services/pacienteService'
 import type { Estudio } from '../../types/estudio'
-import type { Paciente } from '../../types/paciente'
 import { obtenerMensajeError } from '../../utils/errores'
 import { type ColumnaCsv, exportarCsv } from '../../utils/exportar'
+import { useDebounce } from '../../hooks/useDebounce'
 
 const ELEMENTOS_POR_PAGINA = 10
 
 export function EstudiosPage() {
     const [estudios, setEstudios] = useState<Estudio[]>([])
-    const [pacientes, setPacientes] = useState<Paciente[]>([])
     const [error, setError] = useState('')
-    const [cargando, setCargando] = useState(true)
     const [busqueda, setBusqueda] = useState('')
+    // Término al que corresponde la lista mostrada; null hasta la primera respuesta.
+    const [terminoCargado, setTerminoCargado] = useState<string | null>(null)
     const [paginaActual, setPaginaActual] = useState(1)
+    const [pacienteDelFiltro, setPacienteDelFiltro] = useState<{
+        id: number
+        nombre: string
+    } | null>(null)
+    // Id del perfil del PACIENTE logueado: se pide una sola vez, no en cada búsqueda.
+    const miPacienteId = useRef<number | null>(null)
 
     const [searchParams, setSearchParams] = useSearchParams()
 
@@ -35,86 +41,100 @@ export function EstudiosPage() {
             ? Number(pacienteIdParam)
             : null
 
+    const esAdmin = rol === 'ADMIN'
+    const esProfesional = rol === 'PROFESIONAL'
+    const esPaciente = rol === 'PACIENTE'
+
+    // La búsqueda la resuelve el backend, recién cuando el usuario deja de tipear.
+    const terminoDebounced = useDebounce(busqueda.trim())
+
     useEffect(() => {
+        if (!rol) return
+
+        let vigente = true
+
         async function cargarEstudios() {
-            setCargando(true)
-            setError('')
+            const termino = terminoDebounced || undefined
 
             try {
-                if (!rol) {
-                    return
-                }
+                let datos: Estudio[]
 
                 if (rol === 'PACIENTE') {
-                    const perfil = await obtenerMiPerfil()
-                    const datos = await listarEstudiosPaciente(perfil.id)
-                    setEstudios(datos)
-                    return
+                    miPacienteId.current ??= (await obtenerMiPerfil()).id
+                    datos = await listarEstudiosPaciente(
+                        miPacienteId.current,
+                        termino,
+                    )
+                } else if (pacienteIdFiltro) {
+                    datos = await listarEstudiosPaciente(
+                        pacienteIdFiltro,
+                        termino,
+                    )
+                } else {
+                    datos = await listarEstudios(termino)
                 }
 
-                const datos = pacienteIdFiltro
-                    ? await listarEstudiosPaciente(pacienteIdFiltro)
-                    : await listarEstudios()
-
-                setEstudios(datos)
-
-                if (rol === 'ADMIN') {
-                    const listaPacientes = await listarPacientes()
-                    setPacientes(listaPacientes)
+                if (vigente) {
+                    setEstudios(datos)
+                    setError('')
                 }
             } catch (error) {
-                setError(
-                    obtenerMensajeError(
-                        error,
-                        'No se pudieron cargar los estudios.',
-                    ),
-                )
+                if (vigente) {
+                    setError(
+                        obtenerMensajeError(
+                            error,
+                            'No se pudieron cargar los estudios.',
+                        ),
+                    )
+                }
             } finally {
-                setCargando(false)
+                if (vigente) setTerminoCargado(terminoDebounced)
             }
         }
 
         cargarEstudios()
-    }, [rol, pacienteIdFiltro])
 
-    const pacientesPorId = useMemo(() => {
-        const mapa = new Map<number, string>()
-
-        for (const paciente of pacientes) {
-            mapa.set(paciente.id, `${paciente.apellido}, ${paciente.nombre}`)
+        return () => {
+            vigente = false
         }
+    }, [rol, pacienteIdFiltro, terminoDebounced])
 
-        return mapa
-    }, [pacientes])
+    // El listado por paciente no trae su nombre: el ADMIN lo pide aparte.
+    useEffect(() => {
+        if (!esAdmin || !pacienteIdFiltro) return
 
-    const estudiosFiltrados = useMemo(() => {
-        const termino = busqueda.trim().toLowerCase()
+        let vigente = true
 
-        if (!termino) {
-            return estudios
+        obtenerPacientePorId(pacienteIdFiltro)
+            .then((paciente) => {
+                if (vigente) {
+                    setPacienteDelFiltro({
+                        id: paciente.id,
+                        nombre: `${paciente.apellido}, ${paciente.nombre}`,
+                    })
+                }
+            })
+            .catch(() => {
+                // Sin nombre se muestra el id; el error del listado ya se informa.
+            })
+
+        return () => {
+            vigente = false
         }
+    }, [esAdmin, pacienteIdFiltro])
 
-        return estudios.filter((estudio) => {
-            const tipo = estudio.tipo?.toLowerCase() ?? ''
-            const descripcion = estudio.descripcion?.toLowerCase() ?? ''
-            const fecha = estudio.fecha?.toLowerCase() ?? ''
-            const paciente =
-                pacientesPorId.get(estudio.pacienteId)?.toLowerCase() ?? ''
+    // Se descarta el nombre de un filtro anterior hasta que llegue el nuevo.
+    const nombrePacienteFiltro =
+        pacienteDelFiltro && pacienteDelFiltro.id === pacienteIdFiltro
+            ? pacienteDelFiltro.nombre
+            : null
 
-            return (
-                tipo.includes(termino) ||
-                descripcion.includes(termino) ||
-                fecha.includes(termino) ||
-                paciente.includes(termino) ||
-                String(estudio.id).includes(termino) ||
-                String(estudio.pacienteId).includes(termino)
-            )
-        })
-    }, [estudios, busqueda, pacientesPorId])
+    const cargando = terminoCargado === null
+    const buscando = !cargando && busqueda.trim() !== terminoCargado
 
     const totalPaginas = Math.max(
         1,
-        Math.ceil(estudiosFiltrados.length / ELEMENTOS_POR_PAGINA),
+        Math.ceil(estudios.length / ELEMENTOS_POR_PAGINA),
     )
 
     const paginaSegura = Math.min(paginaActual, totalPaginas)
@@ -123,16 +143,21 @@ export function EstudiosPage() {
         const inicio = (paginaSegura - 1) * ELEMENTOS_POR_PAGINA
         const fin = inicio + ELEMENTOS_POR_PAGINA
 
-        return estudiosFiltrados.slice(inicio, fin)
-    }, [estudiosFiltrados, paginaSegura])
+        return estudios.slice(inicio, fin)
+    }, [estudios, paginaSegura])
 
-    const esAdmin = rol === 'ADMIN'
-    const esProfesional = rol === 'PROFESIONAL'
-    const esPaciente = rol === 'PACIENTE'
+    function nombrePaciente(estudio: Estudio): string {
+        if (estudio.paciente) {
+            return `${estudio.paciente.apellido}, ${estudio.paciente.nombre}`
+        }
 
-    const nombrePacienteFiltro = pacienteIdFiltro
-        ? pacientesPorId.get(pacienteIdFiltro)
-        : null
+        // El listado por paciente no incluye el paciente: se usa el del filtro.
+        if (estudio.pacienteId === pacienteIdFiltro && nombrePacienteFiltro) {
+            return nombrePacienteFiltro
+        }
+
+        return `#${estudio.pacienteId}`
+    }
 
     function handleExportar() {
         const columnas: ColumnaCsv<Estudio>[] = [
@@ -141,9 +166,7 @@ export function EstudiosPage() {
                 ? [
                       {
                           titulo: 'Paciente',
-                          valor: (e: Estudio) =>
-                              pacientesPorId.get(e.pacienteId) ??
-                              `#${e.pacienteId}`,
+                          valor: (e: Estudio) => nombrePaciente(e),
                       },
                   ]
                 : []),
@@ -152,7 +175,7 @@ export function EstudiosPage() {
             { titulo: 'Descripción', valor: (e) => e.descripcion },
             { titulo: 'Archivo', valor: (e) => (e.archivoURL ? 'Sí' : 'No') },
         ]
-        exportarCsv('estudios', estudiosFiltrados, columnas)
+        exportarCsv('estudios', estudios, columnas)
     }
 
     return (
@@ -187,7 +210,7 @@ export function EstudiosPage() {
                 </p>
             )}
 
-            {!cargando && estudios.length > 0 && (
+            {!cargando && (
                 <div style={{ marginTop: '16px', marginBottom: '12px' }}>
                     <input
                         type="search"
@@ -201,19 +224,27 @@ export function EstudiosPage() {
                             setBusqueda(event.target.value)
                             setPaginaActual(1)
                         }}
+                        aria-label="Buscar estudios"
                     />
-                    <button type="button" onClick={handleExportar}>
+                    <button
+                        type="button"
+                        onClick={handleExportar}
+                        disabled={estudios.length === 0}
+                    >
                         Exportar CSV
                     </button>
+                    {buscando && <span aria-live="polite"> Buscando...</span>}
                 </div>
             )}
 
             {cargando ? (
                 <p>Cargando estudios...</p>
             ) : estudios.length === 0 ? (
-                <p>No hay estudios registrados.</p>
-            ) : estudiosFiltrados.length === 0 ? (
-                <p>No se encontraron estudios con ese criterio de búsqueda.</p>
+                terminoCargado ? (
+                    <p>No se encontraron estudios para «{terminoCargado}».</p>
+                ) : (
+                    <p>No hay estudios registrados.</p>
+                )
             ) : (
                 <>
                     <table>
@@ -238,11 +269,7 @@ export function EstudiosPage() {
                                     <td>{estudio.id}</td>
 
                                     {!esPaciente && (
-                                        <td>
-                                            {pacientesPorId.get(
-                                                estudio.pacienteId,
-                                            ) ?? `#${estudio.pacienteId}`}
-                                        </td>
+                                        <td>{nombrePaciente(estudio)}</td>
                                     )}
 
                                     <td>{estudio.tipo}</td>
@@ -290,9 +317,9 @@ export function EstudiosPage() {
                             {(paginaSegura - 1) * ELEMENTOS_POR_PAGINA + 1} -{' '}
                             {Math.min(
                                 paginaSegura * ELEMENTOS_POR_PAGINA,
-                                estudiosFiltrados.length,
+                                estudios.length,
                             )}{' '}
-                            de {estudiosFiltrados.length} resultados
+                            de {estudios.length} resultados
                         </p>
 
                         <div

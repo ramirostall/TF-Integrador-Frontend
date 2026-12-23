@@ -194,11 +194,38 @@ export const handlers = [
         () => new HttpResponse(null, { status: 204 }),
     ),
 
-    http.get('*/estudios', () => HttpResponse.json(estudiosFixture)),
-    http.get('*/estudios/paciente/:pacienteId', ({ params }) => {
-        const pacienteId = Number(params.pacienteId)
+    http.get('*/estudios', ({ request }) => {
+        const termino = terminoBusqueda(request)
+        // Mismo criterio que el backend: ILIKE sobre tipo, descripción, fecha
+        // y nombre/apellido del paciente, más id o pacienteId si es numérico.
         return HttpResponse.json(
-            estudiosFixture.filter((e) => e.pacienteId === pacienteId),
+            estudiosFixture.filter(
+                (e) =>
+                    !termino ||
+                    contiene(
+                        termino,
+                        e.tipo,
+                        e.descripcion,
+                        e.fecha,
+                        e.paciente?.nombre,
+                        e.paciente?.apellido,
+                    ) ||
+                    String(e.id) === termino ||
+                    String(e.pacienteId) === termino,
+            ),
+        )
+    }),
+    http.get('*/estudios/paciente/:pacienteId', ({ params, request }) => {
+        const pacienteId = Number(params.pacienteId)
+        const termino = terminoBusqueda(request)
+        return HttpResponse.json(
+            estudiosFixture.filter(
+                (e) =>
+                    e.pacienteId === pacienteId &&
+                    (!termino ||
+                        contiene(termino, e.tipo, e.descripcion, e.fecha) ||
+                        String(e.id) === termino),
+            ),
         )
     }),
     http.get('*/estudios/:id', ({ params }) => {
@@ -251,9 +278,28 @@ export const handlers = [
         })
     }),
 
-    http.get('*/autorizacionestudios', () =>
-        HttpResponse.json(autorizacionesFixture),
-    ),
+    http.get('*/autorizacionestudios', ({ request }) => {
+        const termino = terminoBusqueda(request)
+        // Mismo criterio que el backend: estado, fechas, tipo del estudio y
+        // nombre/apellido del profesional, más id o estudioId si es numérico.
+        return HttpResponse.json(
+            autorizacionesFixture.filter(
+                (a) =>
+                    !termino ||
+                    contiene(
+                        termino,
+                        a.estado,
+                        a.fechaAutorizacion,
+                        a.fechaVencimiento,
+                        a.estudio?.tipo,
+                        a.profesional?.nombre,
+                        a.profesional?.apellido,
+                    ) ||
+                    String(a.id) === termino ||
+                    String(a.estudioId) === termino,
+            ),
+        )
+    }),
     http.get('*/autorizacionestudios/:id', ({ params }) => {
         const id = Number(params.id)
         const autorizacion = autorizacionesFixture.find((a) => a.id === id)

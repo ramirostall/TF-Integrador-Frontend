@@ -140,7 +140,7 @@ export function DetalleUsuarioPage() {
 
     return (
         <main>
-            <h1>Usuario {usuario.id}</h1>
+            <h1>Detalle del Usuario</h1>
 
             <form onSubmit={handleSubmit}>
                 <label>

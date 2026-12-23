@@ -1184,11 +1184,3 @@ th {
         min-width: 520px;
     }
 }
-
-/* El widget de Google mide 304px fijos y no entra en pantallas muy angostas */
-@media (max-width: 335px) {
-    .recaptcha {
-        transform: scale(0.94);
-        transform-origin: 0 0;
-    }
-}

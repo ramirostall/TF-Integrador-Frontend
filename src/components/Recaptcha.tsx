@@ -9,6 +9,9 @@ import {
 const SCRIPT_URL =
     'https://www.google.com/recaptcha/api.js?render=explicit&hl=es'
 
+// Ancho fijo del widget normal; si no entra, se usa el compacto (164px).
+const ANCHO_WIDGET_NORMAL = 304
+
 let cargaScript: Promise<void> | null = null
 
 // Carga el script de Google una sola vez para toda la aplicación.
@@ -98,6 +101,11 @@ export function Recaptcha({ onChange, ref }: RecaptchaProps) {
                     contenedorRef.current,
                     {
                         sitekey: siteKey,
+                        size:
+                            contenedorRef.current.clientWidth <
+                            ANCHO_WIDGET_NORMAL
+                                ? 'compact'
+                                : 'normal',
                         callback: (token) => onChangeRef.current(token),
                         'expired-callback': () => onChangeRef.current(null),
                         'error-callback': () => onChangeRef.current(null),
@@ -127,7 +135,7 @@ export function Recaptcha({ onChange, ref }: RecaptchaProps) {
 
     return (
         <div>
-            <div ref={contenedorRef} className="recaptcha" />
+            <div ref={contenedorRef} />
             {errorCarga && (
                 <p role="alert" className="mensaje-error">
                     {errorCarga}

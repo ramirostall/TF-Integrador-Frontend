@@ -1,10 +1,9 @@
 import axios from 'axios'
 
+// No fijar Content-Type: Axios usa JSON para los objetos y, si se fuerza,
+// convierte también los FormData a JSON y se pierden los archivos.
 export const api = axios.create({
     baseURL: import.meta.env.VITE_API_URL,
-    headers: {
-        'Content-Type': 'application/json',
-    },
 })
 
 api.interceptors.request.use((config) => {

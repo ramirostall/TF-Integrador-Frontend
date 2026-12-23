@@ -199,7 +199,7 @@ export function AgendasPage() {
             )}
 
             {!cargandoInicial && (
-                <div style={{ marginTop: '16px', marginBottom: '12px' }}>
+                <div className="barra-busqueda">
                     <input
                         type="search"
                         placeholder="Buscar por ID, profesional, especialidad o matrícula..."
@@ -210,7 +210,6 @@ export function AgendasPage() {
                             setPaginaActual(1)
                         }}
                         aria-label="Buscar agendas"
-                        style={{ maxWidth: '400px' }}
                     />
                     <select
                         aria-label="Día"

@@ -211,7 +211,7 @@ export function EstudiosPage() {
             )}
 
             {!cargando && (
-                <div style={{ marginTop: '16px', marginBottom: '12px' }}>
+                <div className="barra-busqueda">
                     <input
                         type="search"
                         placeholder={
@@ -247,7 +247,7 @@ export function EstudiosPage() {
                 )
             ) : (
                 <>
-                    <table>
+                    <table className="tabla-tarjetas">
                         <thead>
                             <tr>
                                 <th>ID</th>
@@ -266,19 +266,27 @@ export function EstudiosPage() {
                         <tbody>
                             {estudiosPaginados.map((estudio) => (
                                 <tr key={estudio.id}>
-                                    <td>{estudio.id}</td>
+                                    <td data-etiqueta="ID">{estudio.id}</td>
 
                                     {!esPaciente && (
-                                        <td>{nombrePaciente(estudio)}</td>
+                                        <td data-etiqueta="Paciente">
+                                            {nombrePaciente(estudio)}
+                                        </td>
                                     )}
 
-                                    <td>{estudio.tipo}</td>
-                                    <td>{estudio.fecha}</td>
-                                    <td>{estudio.descripcion}</td>
-                                    <td>{estudio.archivoURL ? 'Sí' : 'No'}</td>
+                                    <td data-etiqueta="Tipo">{estudio.tipo}</td>
+                                    <td data-etiqueta="Fecha">
+                                        {estudio.fecha}
+                                    </td>
+                                    <td data-etiqueta="Descripción">
+                                        {estudio.descripcion}
+                                    </td>
+                                    <td data-etiqueta="Archivo">
+                                        {estudio.archivoURL ? 'Sí' : 'No'}
+                                    </td>
 
                                     {esPaciente && (
-                                        <td>
+                                        <td data-etiqueta="Autorizaciones">
                                             {estudio.autorizaciones?.length ??
                                                 0}
                                         </td>

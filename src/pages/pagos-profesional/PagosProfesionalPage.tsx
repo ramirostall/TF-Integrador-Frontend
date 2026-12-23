@@ -99,7 +99,7 @@ export function PagosProfesionalPage() {
                 </p>
             )}
 
-            <div style={{ marginTop: '16px', marginBottom: '12px' }}>
+            <div className="barra-busqueda">
                 {esAdmin && (
                     <select
                         aria-label="Profesional"
@@ -182,7 +182,7 @@ export function PagosProfesionalPage() {
             {pagos.length === 0 ? (
                 <p>No hay pagos registrados.</p>
             ) : (
-                <table>
+                <table className="tabla-tarjetas">
                     <thead>
                         <tr>
                             <th>ID</th>
@@ -200,19 +200,31 @@ export function PagosProfesionalPage() {
                     <tbody>
                         {pagos.map((pago) => (
                             <tr key={pago.id}>
-                                <td>{pago.id}</td>
-                                <td>{nombreCompleto(pago.profesional)}</td>
-                                <td>{pago.periodo}</td>
-                                <td>{etiquetaTipo(pago.tipoEspacio)}</td>
-                                <td>{pago.horasCalculadas}</td>
-                                <td>{pago.montoCalculado ?? '-'}</td>
-                                <td>{pago.montoConfirmado}</td>
-                                <td>
+                                <td data-etiqueta="ID">{pago.id}</td>
+                                <td data-etiqueta="Profesional">
+                                    {nombreCompleto(pago.profesional)}
+                                </td>
+                                <td data-etiqueta="Periodo">{pago.periodo}</td>
+                                <td data-etiqueta="Tipo de espacio">
+                                    {etiquetaTipo(pago.tipoEspacio)}
+                                </td>
+                                <td data-etiqueta="Horas">
+                                    {pago.horasCalculadas}
+                                </td>
+                                <td data-etiqueta="Monto calculado">
+                                    {pago.montoCalculado ?? '-'}
+                                </td>
+                                <td data-etiqueta="Monto confirmado">
+                                    {pago.montoConfirmado}
+                                </td>
+                                <td data-etiqueta="Estado">
                                     <span className="estado-disponible">
                                         {pago.estado}
                                     </span>
                                 </td>
-                                <td>{pago.fechaPago}</td>
+                                <td data-etiqueta="Fecha de pago">
+                                    {pago.fechaPago}
+                                </td>
                                 <td>
                                     <div className="acciones">
                                         <Link

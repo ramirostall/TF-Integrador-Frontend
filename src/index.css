@@ -148,6 +148,13 @@ code {
 .site-header nav {
     max-width: 1126px;
     margin: 0 auto;
+}
+
+.menu-boton {
+    display: none;
+}
+
+.menu-enlaces {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -207,12 +214,16 @@ label {
 
 input,
 select,
+textarea,
 button {
     font: inherit;
 }
 
 input,
-select {
+select,
+textarea {
+    box-sizing: border-box;
+    max-width: 100%;
     padding: 8px 10px;
     border: 1px solid var(--border);
     border-radius: 6px;
@@ -974,5 +985,202 @@ th {
 @media (max-width: 900px) {
     .mapa-espacios-layout {
         grid-template-columns: 1fr;
+    }
+}
+
+/* Buscador, filtros y exportación de los listados */
+.barra-busqueda {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 16px 0 12px;
+}
+
+.barra-busqueda input[type='search'] {
+    flex: 0 1 360px;
+    min-width: 0;
+}
+
+/* Tablet y celular: menú desplegable y tablas como tarjetas */
+@media (max-width: 900px) {
+    .site-header {
+        padding: 10px 16px;
+    }
+
+    .menu-boton {
+        display: block;
+        width: 100%;
+        min-height: 44px;
+    }
+
+    .menu-enlaces {
+        display: none;
+    }
+
+    .menu-enlaces.menu-abierto {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        margin-top: 8px;
+    }
+
+    .menu-enlaces a {
+        padding: 11px 4px;
+        border-bottom: 1px solid
+            color-mix(in srgb, var(--crema-salvia) 20%, transparent);
+    }
+
+    .menu-enlaces button {
+        min-height: 44px;
+        margin-top: 12px;
+    }
+
+    .tabla-tarjetas,
+    .tabla-tarjetas tr {
+        display: block;
+    }
+
+    .tabla-tarjetas tbody {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+        gap: 12px;
+    }
+
+    .tabla-tarjetas td {
+        display: flow-root;
+        padding: 4px 0;
+        border-bottom: none;
+        overflow-wrap: anywhere;
+    }
+
+    /* Se oculta a la vista, pero sigue disponible para lectores de pantalla */
+    .tabla-tarjetas thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .tabla-tarjetas tr {
+        padding: 8px 16px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface);
+    }
+
+    /*
+     * El título de cada columna sale del atributo data-etiqueta del <td> y se
+     * ubica en el 42% izquierdo, reservado con el padding. Los porcentajes del
+     * ::before son sobre el 58% restante: 42 / 58 = 72.4%.
+     */
+    .tabla-tarjetas td[data-etiqueta] {
+        padding-left: 42%;
+    }
+
+    .tabla-tarjetas td[data-etiqueta]::before {
+        content: attr(data-etiqueta);
+        float: left;
+        width: calc(72.4% - 8px);
+        margin-left: -72.4%;
+        color: var(--text-h);
+        font-size: 0.9rem;
+        font-weight: 600;
+        overflow-wrap: break-word;
+    }
+
+    .tabla-tarjetas .acciones {
+        margin-top: 4px;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+    }
+}
+
+/* Celular */
+@media (max-width: 600px) {
+    h1 {
+        font-size: 28px;
+        line-height: 1.15;
+        letter-spacing: -0.5px;
+    }
+
+    main {
+        padding: 16px 16px 40px;
+        border-inline: none;
+        overflow-wrap: anywhere;
+    }
+
+    /* 44px es el alto mínimo cómodo para tocar con el dedo */
+    main button,
+    main input:not([type='checkbox']),
+    main select {
+        min-height: 44px;
+    }
+
+    .acciones {
+        flex-wrap: wrap;
+    }
+
+    .acciones a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding-inline: 4px;
+    }
+
+    form input:not([type='checkbox']),
+    form select,
+    form textarea {
+        width: 100%;
+    }
+
+    fieldset {
+        min-width: 0;
+        margin-inline: 0;
+    }
+
+    .campo-duracion {
+        flex-wrap: wrap;
+    }
+
+    .barra-busqueda,
+    .filtros {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .barra-busqueda input[type='search'] {
+        flex: none;
+    }
+
+    .filtros input,
+    .filtros select {
+        width: 100%;
+    }
+
+    .datos-estudio {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    }
+
+    .mapa-espacios {
+        padding: 12px;
+    }
+
+    .mapa-espacios-filtros,
+    .mapa-espacios-filtros label {
+        width: 100%;
+    }
+
+    /* El plano no se achica tanto como para no leerse: se desliza de costado */
+    .plano-sector {
+        overflow-x: auto;
+    }
+
+    .plano-sector-svg {
+        min-width: 520px;
     }
 }

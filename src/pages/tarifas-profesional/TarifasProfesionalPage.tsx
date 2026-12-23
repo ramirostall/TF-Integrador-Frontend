@@ -149,7 +149,7 @@ export function TarifasProfesionalPage() {
             )}
 
             {!cargandoInicial && (
-                <div style={{ marginTop: '16px', marginBottom: '12px' }}>
+                <div className="barra-busqueda">
                     <input
                         type="search"
                         placeholder="Buscar por ID, especialidad o profesional..."
@@ -157,7 +157,6 @@ export function TarifasProfesionalPage() {
                         maxLength={LARGO_MAXIMO_BUSQUEDA}
                         onChange={(event) => setBusqueda(event.target.value)}
                         aria-label="Buscar tarifas"
-                        style={{ maxWidth: '360px' }}
                     />
 
                     {esAdmin && (
@@ -300,7 +299,7 @@ export function TarifasProfesionalPage() {
                     <p>No hay tarifas registradas.</p>
                 ))
             ) : (
-                <table>
+                <table className="tabla-tarjetas">
                     <thead>
                         <tr>
                             <th>ID</th>
@@ -317,18 +316,28 @@ export function TarifasProfesionalPage() {
                     <tbody>
                         {tarifas.map((tarifa) => (
                             <tr key={tarifa.id}>
-                                <td>{tarifa.id}</td>
-                                <td>{etiquetaAlcance(tarifa.alcance)}</td>
-                                <td>
+                                <td data-etiqueta="ID">{tarifa.id}</td>
+                                <td data-etiqueta="Alcance">
+                                    {etiquetaAlcance(tarifa.alcance)}
+                                </td>
+                                <td data-etiqueta="Profesional / Especialidad">
                                     {tarifa.profesional
                                         ? nombreCompleto(tarifa.profesional)
                                         : (tarifa.especialidad ?? '-')}
                                 </td>
-                                <td>{etiquetaTipo(tarifa.tipoEspacio)}</td>
-                                <td>{tarifa.precioPorHora}</td>
-                                <td>{tarifa.fechaDesde}</td>
-                                <td>{tarifa.fechaHasta ?? '-'}</td>
-                                <td>
+                                <td data-etiqueta="Tipo de espacio">
+                                    {etiquetaTipo(tarifa.tipoEspacio)}
+                                </td>
+                                <td data-etiqueta="Precio por hora">
+                                    {tarifa.precioPorHora}
+                                </td>
+                                <td data-etiqueta="Desde">
+                                    {tarifa.fechaDesde}
+                                </td>
+                                <td data-etiqueta="Hasta">
+                                    {tarifa.fechaHasta ?? '-'}
+                                </td>
+                                <td data-etiqueta="Estado">
                                     <span
                                         className={
                                             tarifa.fechaHasta === null

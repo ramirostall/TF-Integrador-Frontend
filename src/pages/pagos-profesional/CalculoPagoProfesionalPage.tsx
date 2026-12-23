@@ -292,7 +292,7 @@ export function CalculoPagoProfesionalPage() {
                                     ))}
 
                                     {item.detalle.length > 0 && (
-                                        <table>
+                                        <table className="tabla-tarjetas">
                                             <thead>
                                                 <tr>
                                                     <th>Asignación</th>
@@ -310,26 +310,28 @@ export function CalculoPagoProfesionalPage() {
                                                             detalle.asignacionId
                                                         }
                                                     >
-                                                        <td>
+                                                        <td data-etiqueta="Asignación">
                                                             {
                                                                 detalle.asignacionId
                                                             }
                                                         </td>
-                                                        <td>
+                                                        <td data-etiqueta="Fecha / Día">
                                                             {detalle.fecha ??
                                                                 detalle.diaSemana ??
                                                                 '-'}
                                                         </td>
-                                                        <td>
+                                                        <td data-etiqueta="Horario">
                                                             {detalle.horaInicio}{' '}
                                                             - {detalle.horaFin}
                                                         </td>
-                                                        <td>{detalle.horas}</td>
-                                                        <td>
+                                                        <td data-etiqueta="Horas">
+                                                            {detalle.horas}
+                                                        </td>
+                                                        <td data-etiqueta="Monto">
                                                             {detalle.monto ??
                                                                 '-'}
                                                         </td>
-                                                        <td>
+                                                        <td data-etiqueta="Tarifa">
                                                             {detalle.tarifaId ??
                                                                 '-'}
                                                         </td>

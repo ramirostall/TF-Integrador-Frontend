@@ -148,7 +148,7 @@ export function AutorizacionesPage() {
                 </p>
             )}
 
-            <div style={{ marginTop: '16px', marginBottom: '12px' }}>
+            <div className="barra-busqueda">
                 <input
                     type="search"
                     placeholder={
@@ -183,7 +183,7 @@ export function AutorizacionesPage() {
                 )
             ) : (
                 <>
-                    <table>
+                    <table className="tabla-tarjetas">
                         <thead>
                             <tr>
                                 <th>ID</th>
@@ -198,10 +198,12 @@ export function AutorizacionesPage() {
                         <tbody>
                             {autorizacionesPaginadas.map((a) => (
                                 <tr key={a.id}>
-                                    <td>{a.id}</td>
-                                    <td>{tipoEstudio(a)}</td>
+                                    <td data-etiqueta="ID">{a.id}</td>
+                                    <td data-etiqueta="Estudio">
+                                        {tipoEstudio(a)}
+                                    </td>
                                     {!esPaciente && (
-                                        <td>
+                                        <td data-etiqueta="Profesional">
                                             {a.profesional ? (
                                                 <>
                                                     {a.profesional.nombre}{' '}
@@ -219,9 +221,13 @@ export function AutorizacionesPage() {
                                             )}
                                         </td>
                                     )}
-                                    <td>{a.fechaAutorizacion}</td>
-                                    <td>{a.fechaVencimiento}</td>
-                                    <td>
+                                    <td data-etiqueta="Fecha Autorización">
+                                        {a.fechaAutorizacion}
+                                    </td>
+                                    <td data-etiqueta="Fecha Vencimiento">
+                                        {a.fechaVencimiento}
+                                    </td>
+                                    <td data-etiqueta="Estado">
                                         <span
                                             className={
                                                 a.estado === 'DISPONIBLE'

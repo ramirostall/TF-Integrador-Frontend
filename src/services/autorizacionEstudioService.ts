@@ -5,9 +5,12 @@ import type {
     VigenciaAutorizacion,
 } from '../types/estudio'
 
-export async function listarAutorizaciones(): Promise<AutorizacionEstudio[]> {
+export async function listarAutorizaciones(
+    busqueda?: string,
+): Promise<AutorizacionEstudio[]> {
     const respuesta = await api.get<AutorizacionEstudio[]>(
         '/autorizacionestudios',
+        { params: busqueda ? { busqueda } : {} },
     )
     return respuesta.data
 }

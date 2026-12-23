@@ -4,7 +4,8 @@ export interface PacienteEstudio {
     id: number
     nombre: string
     apellido: string
-    dni: string
+    /** Solo viene en el detalle; el listado no lo incluye. */
+    dni?: string
 }
 
 export interface ProfesionalEstudio {

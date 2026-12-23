@@ -1,11 +1,28 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AutorizacionesPage } from '../AutorizacionesPage'
 import { iniciarSesionComo } from '../../../test/sesion'
 import { server } from '../../../test/mocks/server'
+import { autorizacionesFixture } from '../../../test/mocks/fixtures'
+
+// Query string de cada GET /autorizacionestudios que sale de la página.
+let pedidos: string[] = []
+
+beforeEach(() => {
+    pedidos = []
+    server.events.on('request:start', ({ request }) => {
+        const url = new URL(request.url)
+        if (
+            request.method === 'GET' &&
+            url.pathname.endsWith('/autorizacionestudios')
+        ) {
+            pedidos.push(url.search)
+        }
+    })
+})
 
 function renderPage() {
     return render(
@@ -19,6 +36,7 @@ describe('AutorizacionesPage', () => {
     afterEach(() => {
         localStorage.clear()
         vi.restoreAllMocks()
+        server.events.removeAllListeners()
     })
 
     describe('como ADMIN', () => {
@@ -92,21 +110,64 @@ describe('AutorizacionesPage', () => {
             expect(alerta).toHaveTextContent('Error al cargar')
         })
 
-        it('filtra autorizaciones por criterio de búsqueda', async () => {
+        it('busca en el backend por profesional o tipo de estudio', async () => {
             const user = userEvent.setup()
             renderPage()
             await screen.findByText('1')
 
-            const input = screen.getByPlaceholderText(
-                'Buscar por ID, estudio, profesional o estado...',
-            )
-            await user.clear(input)
+            const input = screen.getByLabelText('Buscar autorizaciones')
             await user.type(input, 'Carlos')
 
-            expect(screen.getByText(/Carlos/)).toBeInTheDocument()
+            await waitFor(() =>
+                expect(screen.queryByText(/Lopez/)).not.toBeInTheDocument(),
+            )
             expect(screen.getByText(/Ruiz/)).toBeInTheDocument()
-            expect(screen.queryByText(/Ana/)).not.toBeInTheDocument()
-            expect(screen.queryByText(/Lopez/)).not.toBeInTheDocument()
+
+            await user.clear(input)
+            await user.type(input, 'radio')
+            await waitFor(() =>
+                expect(screen.queryByText(/Ruiz/)).not.toBeInTheDocument(),
+            )
+            expect(screen.getByText('Radiografía de tórax')).toBeInTheDocument()
+        })
+
+        it('espera 300 ms sin tipear y hace una sola petición', async () => {
+            const user = userEvent.setup()
+            renderPage()
+            await screen.findByText('1')
+            expect(pedidos).toEqual([''])
+
+            await user.type(
+                screen.getByLabelText('Buscar autorizaciones'),
+                'Ruiz',
+            )
+            // Mientras se tipea todavía no salió ninguna búsqueda.
+            expect(pedidos).toEqual([''])
+
+            await waitFor(() =>
+                expect(screen.queryByText(/Lopez/)).not.toBeInTheDocument(),
+            )
+            expect(pedidos).toEqual(['', '?busqueda=Ruiz'])
+        })
+
+        it('una búsqueda sin resultados mantiene visible el buscador', async () => {
+            const user = userEvent.setup()
+            renderPage()
+            await screen.findByText('1')
+
+            const input = screen.getByLabelText('Buscar autorizaciones')
+            await user.type(input, 'zzz')
+
+            expect(
+                await screen.findByText(
+                    'No se encontraron autorizaciones para «zzz».',
+                ),
+            ).toBeInTheDocument()
+            expect(input).toBeInTheDocument()
+            expect(input).toHaveValue('zzz')
+            expect(
+                screen.getByRole('button', { name: 'Exportar CSV' }),
+            ).toBeDisabled()
         })
 
         it('pagina los resultados cuando hay más de 10 autorizaciones', async () => {
@@ -205,14 +266,21 @@ describe('AutorizacionesPage', () => {
             iniciarSesionComo('PACIENTE')
         })
 
-        it('carga solo las autorizaciones de sus propios estudios', async () => {
+        it('muestra las autorizaciones que el backend devuelve para sus estudios', async () => {
+            // El backend limita al paciente (id 10): solo el estudio id 1,
+            // cuya autorización es la id 2 (VENCIDO).
+            server.use(
+                http.get('*/autorizacionestudios', () =>
+                    HttpResponse.json(
+                        autorizacionesFixture.filter((a) => a.estudioId === 1),
+                    ),
+                ),
+            )
             renderPage()
-            await screen.findByText('1')
+            await screen.findByText('2')
 
-            // El paciente (id 10) tiene el estudio id 1, cuya autorización es la id 2 (VENCIDO)
             expect(screen.getByText('Hemograma completo')).toBeInTheDocument()
             expect(screen.getByText('VENCIDO')).toBeInTheDocument()
-            // No ve la autorización del estudio id 2 (paciente id 11)
             expect(
                 screen.queryByText('Radiografía de tórax'),
             ).not.toBeInTheDocument()

@@ -56,7 +56,25 @@ describe('autorizacionEstudioService', () => {
             mockedApi.get.mockResolvedValue(response(data))
 
             await expect(listarAutorizaciones()).resolves.toEqual(data)
-            expect(mockedApi.get).toHaveBeenCalledWith('/autorizacionestudios')
+            expect(mockedApi.get).toHaveBeenCalledWith(
+                '/autorizacionestudios',
+                {
+                    params: {},
+                },
+            )
+        })
+
+        it('manda la búsqueda como query param', async () => {
+            mockedApi.get.mockResolvedValue(response([]))
+
+            await listarAutorizaciones('gomez')
+
+            expect(mockedApi.get).toHaveBeenCalledWith(
+                '/autorizacionestudios',
+                {
+                    params: { busqueda: 'gomez' },
+                },
+            )
         })
 
         it('propaga el error si falla la petición', async () => {

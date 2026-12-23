@@ -45,7 +45,7 @@ describe('DetalleAutorizacionPage', () => {
             // El estado de carga es async, usar findByText
             await screen.findByText('Autorización #1')
             expect(screen.getByText('1')).toBeInTheDocument()
-            expect(screen.getByText('#2')).toBeInTheDocument()
+            expect(screen.getByText('Radiografía de tórax')).toBeInTheDocument()
             expect(screen.getByText(/Ana/)).toBeInTheDocument()
             expect(screen.getByText(/Lopez/)).toBeInTheDocument()
             expect(screen.getByText(/Kinesiologia/)).toBeInTheDocument()

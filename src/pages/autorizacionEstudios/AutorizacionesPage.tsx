@@ -5,25 +5,26 @@ import {
     listarAutorizaciones,
     revocarAutorizacion,
 } from '../../services/autorizacionEstudioService'
-import {
-    listarEstudios,
-    listarEstudiosPaciente,
-} from '../../services/estudioService'
-import { obtenerMiPerfil } from '../../services/pacienteService'
-import type { AutorizacionEstudio, Estudio } from '../../types/estudio'
+import type { AutorizacionEstudio } from '../../types/estudio'
 import { obtenerMensajeError } from '../../utils/errores'
 import { type ColumnaCsv, exportarCsv } from '../../utils/exportar'
+import { useDebounce } from '../../hooks/useDebounce'
 
 const ELEMENTOS_POR_PAGINA = 10
+
+// El backend incluye el estudio en cada autorización del listado.
+function tipoEstudio(autorizacion: AutorizacionEstudio): string {
+    return autorizacion.estudio?.tipo ?? `#${autorizacion.estudioId}`
+}
 
 export function AutorizacionesPage() {
     const [autorizaciones, setAutorizaciones] = useState<AutorizacionEstudio[]>(
         [],
     )
-    const [estudios, setEstudios] = useState<Pick<Estudio, 'id' | 'tipo'>[]>([])
     const [error, setError] = useState('')
-    const [cargando, setCargando] = useState(true)
     const [busqueda, setBusqueda] = useState('')
+    // Término al que corresponde la lista mostrada; null hasta la primera respuesta.
+    const [terminoCargado, setTerminoCargado] = useState<string | null>(null)
     const [paginaActual, setPaginaActual] = useState(1)
     const [revocando, setRevocando] = useState<number | null>(null)
 
@@ -34,80 +35,57 @@ export function AutorizacionesPage() {
     const esProfesional = rol === 'PROFESIONAL'
     const esPaciente = rol === 'PACIENTE'
 
+    // La búsqueda la resuelve el backend, recién cuando el usuario deja de
+    // tipear. Para PACIENTE el backend ya limita a sus propios estudios.
+    const terminoDebounced = useDebounce(busqueda.trim())
+
     useEffect(() => {
+        if (!rol) return
+
+        let vigente = true
+
         async function cargar() {
-            setCargando(true)
-            setError('')
             try {
-                if (!rol) return
-
-                const [listaAutorizaciones, listaEstudios] = await Promise.all([
-                    listarAutorizaciones(),
-                    esPaciente
-                        ? obtenerMiPerfil().then((perfil) =>
-                              listarEstudiosPaciente(perfil.id),
-                          )
-                        : listarEstudios(),
-                ])
-
-                setAutorizaciones(listaAutorizaciones)
-                setEstudios(
-                    listaEstudios.map((e) => ({ id: e.id, tipo: e.tipo })),
+                const datos = await listarAutorizaciones(
+                    terminoDebounced || undefined,
                 )
+                if (vigente) {
+                    setAutorizaciones(datos)
+                    setError('')
+                }
             } catch (err) {
-                setError(
-                    obtenerMensajeError(
-                        err,
-                        'No se pudieron cargar las autorizaciones.',
-                    ),
-                )
+                if (vigente) {
+                    setError(
+                        obtenerMensajeError(
+                            err,
+                            'No se pudieron cargar las autorizaciones.',
+                        ),
+                    )
+                }
             } finally {
-                setCargando(false)
+                if (vigente) setTerminoCargado(terminoDebounced)
             }
         }
 
         cargar()
-    }, [rol, esPaciente])
 
-    const estudioPorId = useMemo(() => {
-        const mapa = new Map<number, string>()
-        for (const e of estudios) {
-            mapa.set(e.id, e.tipo)
+        return () => {
+            vigente = false
         }
-        return mapa
-    }, [estudios])
+    }, [rol, terminoDebounced])
 
-    const termino = busqueda.trim().toLowerCase()
-
-    const autorizacionesFiltradas = useMemo(() => {
-        if (!termino) return autorizaciones
-        return autorizaciones.filter((a) => {
-            const id = String(a.id)
-            const estudio = estudioPorId.get(a.estudioId)?.toLowerCase() ?? ''
-            const prof = a.profesional
-                ? `${a.profesional.nombre} ${a.profesional.apellido}`.toLowerCase()
-                : ''
-            return (
-                id.includes(termino) ||
-                estudio.includes(termino) ||
-                prof.includes(termino) ||
-                a.estado.toLowerCase().includes(termino)
-            )
-        })
-    }, [autorizaciones, termino, estudioPorId])
+    const cargando = terminoCargado === null
+    const buscando = !cargando && busqueda.trim() !== terminoCargado
 
     const totalPaginas = Math.max(
         1,
-        Math.ceil(autorizacionesFiltradas.length / ELEMENTOS_POR_PAGINA),
+        Math.ceil(autorizaciones.length / ELEMENTOS_POR_PAGINA),
     )
     const paginaSegura = Math.min(paginaActual, totalPaginas)
     const autorizacionesPaginadas = useMemo(() => {
         const inicio = (paginaSegura - 1) * ELEMENTOS_POR_PAGINA
-        return autorizacionesFiltradas.slice(
-            inicio,
-            inicio + ELEMENTOS_POR_PAGINA,
-        )
-    }, [autorizacionesFiltradas, paginaSegura])
+        return autorizaciones.slice(inicio, inicio + ELEMENTOS_POR_PAGINA)
+    }, [autorizaciones, paginaSegura])
 
     const manejarRevocar = async (id: number) => {
         if (!window.confirm('¿Estás seguro de revocar esta autorización?'))
@@ -132,11 +110,7 @@ export function AutorizacionesPage() {
     function handleExportar() {
         const columnas: ColumnaCsv<AutorizacionEstudio>[] = [
             { titulo: 'ID', valor: (a) => a.id },
-            {
-                titulo: 'Estudio',
-                valor: (a) =>
-                    estudioPorId.get(a.estudioId) ?? `#${a.estudioId}`,
-            },
+            { titulo: 'Estudio', valor: tipoEstudio },
             ...(!esPaciente
                 ? [
                       {
@@ -152,9 +126,10 @@ export function AutorizacionesPage() {
             { titulo: 'Fecha vencimiento', valor: (a) => a.fechaVencimiento },
             { titulo: 'Estado', valor: (a) => a.estado },
         ]
-        exportarCsv('autorizaciones', autorizacionesFiltradas, columnas)
+        exportarCsv('autorizaciones', autorizaciones, columnas)
     }
 
+    // Solo en la primera carga: al buscar, el input sigue montado y con foco.
     if (cargando) return <p>Cargando autorizaciones...</p>
 
     return (
@@ -173,27 +148,39 @@ export function AutorizacionesPage() {
                 </p>
             )}
 
-            {!cargando && autorizaciones.length > 0 && (
-                <div style={{ marginTop: '16px', marginBottom: '12px' }}>
-                    <input
-                        type="search"
-                        placeholder="Buscar por ID, estudio, profesional o estado..."
-                        value={busqueda}
-                        onChange={(e) => {
-                            setBusqueda(e.target.value)
-                            setPaginaActual(1)
-                        }}
-                    />
-                    <button type="button" onClick={handleExportar}>
-                        Exportar CSV
-                    </button>
-                </div>
-            )}
+            <div style={{ marginTop: '16px', marginBottom: '12px' }}>
+                <input
+                    type="search"
+                    placeholder={
+                        esPaciente
+                            ? 'Buscar por ID, estudio, estado o fecha...'
+                            : 'Buscar por ID, estudio, profesional, estado o fecha...'
+                    }
+                    value={busqueda}
+                    onChange={(e) => {
+                        setBusqueda(e.target.value)
+                        setPaginaActual(1)
+                    }}
+                    aria-label="Buscar autorizaciones"
+                />
+                <button
+                    type="button"
+                    onClick={handleExportar}
+                    disabled={autorizaciones.length === 0}
+                >
+                    Exportar CSV
+                </button>
+                {buscando && <span aria-live="polite"> Buscando...</span>}
+            </div>
 
             {autorizaciones.length === 0 ? (
-                <p>No hay autorizaciones registradas.</p>
-            ) : autorizacionesFiltradas.length === 0 ? (
-                <p>No se encontraron autorizaciones con ese criterio.</p>
+                terminoCargado ? (
+                    <p>
+                        {`No se encontraron autorizaciones para «${terminoCargado}».`}
+                    </p>
+                ) : (
+                    <p>No hay autorizaciones registradas.</p>
+                )
             ) : (
                 <>
                     <table>
@@ -212,10 +199,7 @@ export function AutorizacionesPage() {
                             {autorizacionesPaginadas.map((a) => (
                                 <tr key={a.id}>
                                     <td>{a.id}</td>
-                                    <td>
-                                        {estudioPorId.get(a.estudioId) ??
-                                            `#${a.estudioId}`}
-                                    </td>
+                                    <td>{tipoEstudio(a)}</td>
                                     {!esPaciente && (
                                         <td>
                                             {a.profesional ? (
@@ -295,9 +279,9 @@ export function AutorizacionesPage() {
                             {(paginaSegura - 1) * ELEMENTOS_POR_PAGINA + 1} -{' '}
                             {Math.min(
                                 paginaSegura * ELEMENTOS_POR_PAGINA,
-                                autorizacionesFiltradas.length,
+                                autorizaciones.length,
                             )}{' '}
-                            de {autorizacionesFiltradas.length} resultados
+                            de {autorizaciones.length} resultados
                         </p>
                         <div
                             style={{

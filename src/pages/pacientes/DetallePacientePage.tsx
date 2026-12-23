@@ -150,11 +150,11 @@ export function DetallePacientePage() {
 
     return (
         <main>
-            <h1>Paciente {paciente.id}</h1>
+            <h1>Detalle del Paciente</h1>
 
             <p>Email: {paciente.usuario?.email ?? '-'}</p>
             <p>
-                Estado:{' '}
+                Estado de la cuenta:{' '}
                 {paciente.usuario?.activo === false ? 'Inactivo' : 'Activo'}
             </p>
 

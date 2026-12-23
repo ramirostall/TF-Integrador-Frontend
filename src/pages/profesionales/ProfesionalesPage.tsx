@@ -89,7 +89,7 @@ export function ProfesionalesPage() {
             )}
 
             {!cargando && (
-                <div style={{ marginTop: '16px', marginBottom: '12px' }}>
+                <div className="barra-busqueda">
                     <input
                         type="search"
                         placeholder={
@@ -104,7 +104,6 @@ export function ProfesionalesPage() {
                             setPaginaActual(1)
                         }}
                         aria-label="Buscar profesionales"
-                        style={{ maxWidth: '400px' }}
                     />
                     <button
                         type="button"

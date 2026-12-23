@@ -197,7 +197,7 @@ export function AsignacionesEspacioPage() {
             )}
 
             {!cargandoInicial && (
-                <div style={{ marginTop: '16px', marginBottom: '12px' }}>
+                <div className="barra-busqueda">
                     <input
                         type="search"
                         placeholder="Buscar por profesional, espacio, tipo o horario..."
@@ -258,7 +258,7 @@ export function AsignacionesEspacioPage() {
                         <section key={grupo.espacio.id}>
                             <h2>{grupo.espacio.nombre}</h2>
 
-                            <table>
+                            <table className="tabla-tarjetas">
                                 <thead>
                                     <tr>
                                         <th>ID</th>
@@ -271,16 +271,18 @@ export function AsignacionesEspacioPage() {
                                 <tbody>
                                     {grupo.asignaciones.map((asignacion) => (
                                         <tr key={asignacion.id}>
-                                            <td>{asignacion.id}</td>
-                                            <td>
+                                            <td data-etiqueta="ID">
+                                                {asignacion.id}
+                                            </td>
+                                            <td data-etiqueta="Profesional">
                                                 {nombreProfesional(asignacion)}
                                             </td>
-                                            <td>
+                                            <td data-etiqueta="Tipo">
                                                 {asignacion.tipo === 'FIJA'
                                                     ? 'Fija'
                                                     : 'Específica'}
                                             </td>
-                                            <td>
+                                            <td data-etiqueta="Horario">
                                                 {descripcionHorario(asignacion)}
                                             </td>
                                             <td>

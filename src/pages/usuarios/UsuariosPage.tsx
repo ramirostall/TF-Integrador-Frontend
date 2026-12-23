@@ -125,7 +125,7 @@ export function UsuariosPage() {
             {mensaje && <p className="mensaje-exito">{mensaje}</p>}
 
             {!cargando && (
-                <div style={{ marginTop: '16px', marginBottom: '12px' }}>
+                <div className="barra-busqueda">
                     <input
                         type="search"
                         placeholder="Buscar por ID, email, rol o estado..."
@@ -135,7 +135,6 @@ export function UsuariosPage() {
                             setPaginaActual(1)
                         }}
                         aria-label="Buscar usuarios"
-                        style={{ maxWidth: '320px' }}
                     />
                     <button
                         type="button"
@@ -169,7 +168,7 @@ export function UsuariosPage() {
                 )
             ) : (
                 <>
-                    <table>
+                    <table className="tabla-tarjetas">
                         <thead>
                             <tr>
                                 <th>ID</th>
@@ -183,10 +182,12 @@ export function UsuariosPage() {
                         <tbody>
                             {usuariosPaginados.map((usuario) => (
                                 <tr key={usuario.id}>
-                                    <td>{usuario.id}</td>
-                                    <td>{usuario.email}</td>
-                                    <td>{usuario.rol}</td>
-                                    <td>
+                                    <td data-etiqueta="ID">{usuario.id}</td>
+                                    <td data-etiqueta="Email">
+                                        {usuario.email}
+                                    </td>
+                                    <td data-etiqueta="Rol">{usuario.rol}</td>
+                                    <td data-etiqueta="Estado">
                                         {usuario.activo ? 'Activo' : 'Inactivo'}
                                     </td>
                                     <td>

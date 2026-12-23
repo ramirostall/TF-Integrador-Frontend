@@ -84,7 +84,7 @@ export function PacientesPage() {
             )}
 
             {!cargando && (
-                <div style={{ marginTop: '16px', marginBottom: '12px' }}>
+                <div className="barra-busqueda">
                     <input
                         type="search"
                         placeholder="Buscar por nombre, apellido, DNI, email o teléfono..."
@@ -94,7 +94,6 @@ export function PacientesPage() {
                             setPaginaActual(1)
                         }}
                         aria-label="Buscar pacientes"
-                        style={{ maxWidth: '360px' }}
                     />
                     <button
                         type="button"
@@ -135,7 +134,7 @@ export function PacientesPage() {
                 )
             ) : (
                 <>
-                    <table>
+                    <table className="tabla-tarjetas">
                         <thead>
                             <tr>
                                 <th>Nombre</th>
@@ -150,11 +149,19 @@ export function PacientesPage() {
                         <tbody>
                             {pacientesPaginados.map((paciente) => (
                                 <tr key={paciente.id}>
-                                    <td>{paciente.nombre}</td>
-                                    <td>{paciente.apellido}</td>
-                                    <td>{paciente.dni}</td>
-                                    <td>{paciente.usuario?.email ?? '-'}</td>
-                                    <td>{paciente.telefono}</td>
+                                    <td data-etiqueta="Nombre">
+                                        {paciente.nombre}
+                                    </td>
+                                    <td data-etiqueta="Apellido">
+                                        {paciente.apellido}
+                                    </td>
+                                    <td data-etiqueta="DNI">{paciente.dni}</td>
+                                    <td data-etiqueta="Email">
+                                        {paciente.usuario?.email ?? '-'}
+                                    </td>
+                                    <td data-etiqueta="Teléfono">
+                                        {paciente.telefono}
+                                    </td>
                                     <td>
                                         <div className="acciones">
                                             <Link

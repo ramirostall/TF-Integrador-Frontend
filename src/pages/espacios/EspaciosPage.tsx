@@ -185,7 +185,7 @@ export function EspaciosPage() {
             )}
 
             {!cargandoInicial && (
-                <div style={{ marginTop: '16px', marginBottom: '12px' }}>
+                <div className="barra-busqueda">
                     <input
                         type="search"
                         placeholder="Buscar por ID o nombre..."
@@ -196,7 +196,6 @@ export function EspaciosPage() {
                             setPaginaActual(1)
                         }}
                         aria-label="Buscar espacios"
-                        style={{ maxWidth: '360px' }}
                     />
                     <select
                         aria-label="Tipo de espacio"
@@ -269,7 +268,7 @@ export function EspaciosPage() {
                 ))
             ) : (
                 <>
-                    <table>
+                    <table className="tabla-tarjetas">
                         <thead>
                             <tr>
                                 <th>ID</th>
@@ -283,13 +282,17 @@ export function EspaciosPage() {
                         <tbody>
                             {espaciosPaginados.map((espacio) => (
                                 <tr key={espacio.id}>
-                                    <td>{espacio.id}</td>
-                                    <td>{espacio.nombre}</td>
-                                    <td>{ETIQUETAS_TIPO[espacio.tipo]}</td>
-                                    <td>
+                                    <td data-etiqueta="ID">{espacio.id}</td>
+                                    <td data-etiqueta="Nombre">
+                                        {espacio.nombre}
+                                    </td>
+                                    <td data-etiqueta="Tipo">
+                                        {ETIQUETAS_TIPO[espacio.tipo]}
+                                    </td>
+                                    <td data-etiqueta="Ubicación">
                                         {ETIQUETAS_UBICACION[espacio.ubicacion]}
                                     </td>
-                                    <td>
+                                    <td data-etiqueta="Estado">
                                         <span
                                             className={
                                                 espacio.activo

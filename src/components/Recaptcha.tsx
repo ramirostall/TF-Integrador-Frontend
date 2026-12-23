@@ -127,7 +127,7 @@ export function Recaptcha({ onChange, ref }: RecaptchaProps) {
 
     return (
         <div>
-            <div ref={contenedorRef} />
+            <div ref={contenedorRef} className="recaptcha" />
             {errorCarga && (
                 <p role="alert" className="mensaje-error">
                     {errorCarga}

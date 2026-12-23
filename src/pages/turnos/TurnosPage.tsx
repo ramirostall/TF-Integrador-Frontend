@@ -288,7 +288,7 @@ export function TurnosPage() {
             )}
 
             {!cargandoInicial && (
-                <div style={{ marginBottom: '12px' }}>
+                <div className="barra-busqueda">
                     <input
                         type="search"
                         placeholder={
@@ -303,7 +303,6 @@ export function TurnosPage() {
                             setPaginaActual(1)
                         }}
                         aria-label="Buscar turnos"
-                        style={{ maxWidth: '400px' }}
                     />
                     <button
                         type="button"
@@ -339,7 +338,7 @@ export function TurnosPage() {
                 ))
             ) : (
                 <>
-                    <table>
+                    <table className="tabla-tarjetas">
                         <thead>
                             <tr>
                                 <th>Fecha</th>
@@ -355,20 +354,24 @@ export function TurnosPage() {
                         <tbody>
                             {turnosPaginados.map((turno) => (
                                 <tr key={turno.id}>
-                                    <td>{turno.fecha}</td>
-                                    <td>{formatearHora(turno.hora)}</td>
-                                    <td>
+                                    <td data-etiqueta="Fecha">{turno.fecha}</td>
+                                    <td data-etiqueta="Hora">
+                                        {formatearHora(turno.hora)}
+                                    </td>
+                                    <td data-etiqueta="Profesional">
                                         {nombreCompleto(turno.profesional)}
                                         {turno.profesional?.especialidad &&
                                             ` (${turno.profesional.especialidad})`}
                                     </td>
                                     {rol !== 'PACIENTE' && (
-                                        <td>
+                                        <td data-etiqueta="Paciente">
                                             {nombreCompleto(turno.paciente)}
                                         </td>
                                     )}
-                                    <td>{turno.motivo}</td>
-                                    <td>
+                                    <td data-etiqueta="Motivo">
+                                        {turno.motivo}
+                                    </td>
+                                    <td data-etiqueta="Estado">
                                         <span
                                             className={`estado-${turno.estado.toLowerCase()}`}
                                         >

@@ -204,7 +204,7 @@ export function DetalleEstudioPage() {
                 <h2>Autorizaciones</h2>
 
                 {estudio.autorizaciones?.length ? (
-                    <table>
+                    <table className="tabla-tarjetas">
                         <thead>
                             <tr>
                                 <th>Profesional</th>
@@ -218,18 +218,23 @@ export function DetalleEstudioPage() {
                         <tbody>
                             {estudio.autorizaciones.map((autorizacion) => (
                                 <tr key={autorizacion.id}>
-                                    <td>
+                                    <td data-etiqueta="Profesional">
                                         {autorizacion.profesional
                                             ? `${autorizacion.profesional.apellido}, ${autorizacion.profesional.nombre}`
                                             : `#${autorizacion.profesionalId}`}
                                     </td>
-                                    <td>
+                                    <td data-etiqueta="Especialidad">
                                         {autorizacion.profesional
                                             ?.especialidad ?? '-'}
                                     </td>
-                                    <td>{autorizacion.fechaAutorizacion}</td>
-                                    <td>{autorizacion.fechaVencimiento}</td>
+                                    <td data-etiqueta="Desde">
+                                        {autorizacion.fechaAutorizacion}
+                                    </td>
+                                    <td data-etiqueta="Hasta">
+                                        {autorizacion.fechaVencimiento}
+                                    </td>
                                     <td
+                                        data-etiqueta="Estado"
                                         className={`estado-autorizacion ${
                                             autorizacion.estado === 'DISPONIBLE'
                                                 ? 'estado-disponible'

@@ -57,6 +57,7 @@ describe('DetallePacientePage', () => {
         const nombre = await screen.findByLabelText('Nombre')
         expect(nombre).toHaveValue('Ana')
         expect(screen.getByText(/ana@test.com/)).toBeInTheDocument()
+        expect(screen.getByText('Número de paciente: 10')).toBeInTheDocument()
 
         await user.clear(nombre)
         await user.type(nombre, 'Ana Maria')
@@ -113,7 +114,7 @@ describe('DetallePacientePage', () => {
         )
         expect(deleted).toBe(false)
         expect(
-            screen.getByRole('heading', { name: /Paciente 10/ }),
+            screen.getByRole('heading', { name: 'Detalle del Paciente' }),
         ).toBeInTheDocument()
     })
 
@@ -131,7 +132,9 @@ describe('DetallePacientePage', () => {
         const user = userEvent.setup()
         renderPage('10')
 
-        expect(await screen.findByText('Estado: Activo')).toBeInTheDocument()
+        expect(
+            await screen.findByText('Estado de la cuenta: Activo'),
+        ).toBeInTheDocument()
 
         await user.click(
             screen.getByRole('button', { name: 'Desactivar paciente' }),
@@ -139,7 +142,9 @@ describe('DetallePacientePage', () => {
         expect(
             await screen.findByText(/Paciente desactivado/),
         ).toBeInTheDocument()
-        expect(screen.getByText('Estado: Inactivo')).toBeInTheDocument()
+        expect(
+            screen.getByText('Estado de la cuenta: Inactivo'),
+        ).toBeInTheDocument()
 
         await user.click(
             screen.getByRole('button', { name: 'Reactivar paciente' }),
@@ -147,7 +152,9 @@ describe('DetallePacientePage', () => {
         expect(
             await screen.findByText('Paciente reactivado correctamente.'),
         ).toBeInTheDocument()
-        expect(screen.getByText('Estado: Activo')).toBeInTheDocument()
+        expect(
+            screen.getByText('Estado de la cuenta: Activo'),
+        ).toBeInTheDocument()
     })
 
     it('muestra el 409 al eliminar un paciente con historial', async () => {

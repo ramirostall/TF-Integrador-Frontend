@@ -152,6 +152,7 @@ export function DetallePacientePage() {
         <main>
             <h1>Detalle del Paciente</h1>
 
+            <p>Número de paciente: {paciente.id}</p>
             <p>Email: {paciente.usuario?.email ?? '-'}</p>
             <p>
                 Estado de la cuenta:{' '}

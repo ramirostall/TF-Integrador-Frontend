@@ -278,6 +278,21 @@ export const handlers = [
         })
     }),
 
+    http.put('*/estudios/:id', async ({ params, request }) => {
+        const id = Number(params.id)
+        const body = (await request.json()) as Record<string, unknown>
+        const base =
+            estudiosFixture.find((e) => e.id === id) ?? estudiosFixture[0]
+        return HttpResponse.json({ ...base, ...body, id })
+    }),
+
+    http.delete('*/estudios/:id', ({ params }) => {
+        const id = Number(params.id)
+        const base =
+            estudiosFixture.find((e) => e.id === id) ?? estudiosFixture[0]
+        return HttpResponse.json({ ...base, mensaje: 'Estudio eliminado' })
+    }),
+
     http.get('*/autorizacionestudios', ({ request }) => {
         const termino = terminoBusqueda(request)
         // Mismo criterio que el backend: estado, fechas, tipo del estudio y
@@ -329,6 +344,25 @@ export const handlers = [
             estaVigente: true,
             estaVencida: false,
         })
+    }),
+
+    http.put('*/autorizacionestudios/:id', async ({ params, request }) => {
+        const id = Number(params.id)
+        const body = (await request.json()) as Record<string, unknown>
+        const base = autorizacionesFixture.find((a) => a.id === id) || {
+            id,
+            estado: 'DISPONIBLE',
+        }
+        return HttpResponse.json({ ...base, ...body, id })
+    }),
+
+    http.delete('*/autorizacionestudios/:id', ({ params }) => {
+        const id = Number(params.id)
+        const base = autorizacionesFixture.find((a) => a.id === id) || {
+            id,
+            estado: 'DISPONIBLE',
+        }
+        return HttpResponse.json({ ...base, mensaje: 'Autorización eliminada' })
     }),
 
     http.get('*/agendas', ({ request }) => {

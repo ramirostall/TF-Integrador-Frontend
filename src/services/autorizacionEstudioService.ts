@@ -1,5 +1,6 @@
 import { api } from './api'
 import type {
+    ActualizarAutorizacionEstudio,
     AutorizacionEstudio,
     CrearAutorizacionEstudio,
     VigenciaAutorizacion,
@@ -50,4 +51,19 @@ export async function revocarAutorizacion(
         `/autorizacionestudios/${id}/revocar`,
     )
     return respuesta.data
+}
+
+export async function actualizarAutorizacion(
+    id: number,
+    datos: ActualizarAutorizacionEstudio,
+): Promise<AutorizacionEstudio> {
+    const respuesta = await api.put<AutorizacionEstudio>(
+        `/autorizacionestudios/${id}`,
+        datos,
+    )
+    return respuesta.data
+}
+
+export async function eliminarAutorizacion(id: number): Promise<void> {
+    await api.delete(`/autorizacionestudios/${id}`)
 }

@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DetalleEstudioPage } from '../DetalleEstudioPage'
+import { iniciarSesionComo } from '../../../test/sesion'
 import { server } from '../../../test/mocks/server'
 
 function renderPage(id = '1') {
@@ -162,6 +163,169 @@ describe('DetalleEstudioPage', () => {
             renderPage('999')
 
             expect(await screen.findByText('No encontrado')).toBeInTheDocument()
+        })
+    })
+
+    describe('botones de editar y eliminar', () => {
+        beforeEach(() => {
+            server.use(
+                http.put('*/estudios/:id', async ({ params, request }) => {
+                    const id = Number(params.id)
+                    const body = (await request.json()) as Record<
+                        string,
+                        unknown
+                    >
+                    return HttpResponse.json({
+                        id,
+                        pacienteId: 10,
+                        tipo: body.tipo ?? 'Hemograma completo',
+                        fecha: body.fecha ?? '2026-02-10',
+                        descripcion: body.descripcion ?? 'Control de rutina',
+                        archivoURL: null,
+                        createdAt: '2026-02-10T08:00:00Z',
+                        updatedAt: '2026-02-10T08:00:00Z',
+                    })
+                }),
+                http.delete('*/estudios/:id', () =>
+                    HttpResponse.json({
+                        id: 1,
+                        mensaje: 'Estudio eliminado',
+                    }),
+                ),
+            )
+        })
+
+        it('muestra el botón "Editar estudio" para ADMIN', async () => {
+            iniciarSesionComo('ADMIN')
+            renderPage('1')
+            await screen.findByText('Estudio 1')
+
+            expect(
+                screen.getByRole('button', { name: 'Editar estudio' }),
+            ).toBeInTheDocument()
+        })
+
+        it('muestra el botón "Editar estudio" para PACIENTE', async () => {
+            iniciarSesionComo('PACIENTE')
+            renderPage('1')
+            await screen.findByText('Estudio 1')
+
+            expect(
+                screen.getByRole('button', { name: 'Editar estudio' }),
+            ).toBeInTheDocument()
+        })
+
+        it('no muestra el botón "Editar estudio" para PROFESIONAL', async () => {
+            iniciarSesionComo('PROFESIONAL')
+            renderPage('1')
+            await screen.findByText('Estudio 1')
+
+            expect(
+                screen.queryByRole('button', { name: 'Editar estudio' }),
+            ).not.toBeInTheDocument()
+        })
+
+        it('muestra el botón "Eliminar estudio" para ADMIN', async () => {
+            iniciarSesionComo('ADMIN')
+            renderPage('1')
+            await screen.findByText('Estudio 1')
+
+            expect(
+                screen.getByRole('button', { name: 'Eliminar estudio' }),
+            ).toBeInTheDocument()
+        })
+
+        it('muestra el botón "Eliminar estudio" para PACIENTE', async () => {
+            iniciarSesionComo('PACIENTE')
+            renderPage('1')
+            await screen.findByText('Estudio 1')
+
+            expect(
+                screen.getByRole('button', { name: 'Eliminar estudio' }),
+            ).toBeInTheDocument()
+        })
+
+        it('no muestra el botón "Eliminar estudio" para PROFESIONAL', async () => {
+            iniciarSesionComo('PROFESIONAL')
+            renderPage('1')
+            await screen.findByText('Estudio 1')
+
+            expect(
+                screen.queryByRole('button', { name: 'Eliminar estudio' }),
+            ).not.toBeInTheDocument()
+        })
+
+        it('edita el estudio y envía PUT con los datos', async () => {
+            iniciarSesionComo('ADMIN')
+            let cuerpoEnviado: Record<string, unknown> | null = null
+            server.use(
+                http.put('*/estudios/:id', async ({ request }) => {
+                    cuerpoEnviado = (await request.json()) as Record<
+                        string,
+                        unknown
+                    >
+                    return HttpResponse.json({
+                        id: 1,
+                        pacienteId: 10,
+                        ...cuerpoEnviado,
+                        archivoURL: null,
+                    })
+                }),
+            )
+
+            const user = userEvent.setup()
+            renderPage('1')
+            await screen.findByText('Estudio 1')
+
+            await user.click(
+                screen.getByRole('button', { name: 'Editar estudio' }),
+            )
+
+            await user.clear(screen.getByLabelText('Tipo'))
+            await user.type(
+                screen.getByLabelText('Tipo'),
+                'Tomografía computada',
+            )
+            await user.clear(screen.getByLabelText('Descripción'))
+            await user.type(
+                screen.getByLabelText('Descripción'),
+                'Control de seguimiento',
+            )
+
+            await user.click(
+                screen.getByRole('button', { name: 'Guardar cambios' }),
+            )
+
+            expect(cuerpoEnviado).toEqual({
+                tipo: 'Tomografía computada',
+                descripcion: 'Control de seguimiento',
+            })
+        })
+
+        it('elimina el estudio tras confirmar', async () => {
+            iniciarSesionComo('ADMIN')
+            const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+            let eliminado = false
+            server.use(
+                http.delete('*/estudios/:id', () => {
+                    eliminado = true
+                    return HttpResponse.json({
+                        id: 1,
+                        mensaje: 'Estudio eliminado',
+                    })
+                }),
+            )
+
+            const user = userEvent.setup()
+            renderPage('1')
+            await screen.findByText('Estudio 1')
+
+            await user.click(
+                screen.getByRole('button', { name: 'Eliminar estudio' }),
+            )
+
+            expect(confirmSpy).toHaveBeenCalled()
+            expect(eliminado).toBe(true)
         })
     })
 })

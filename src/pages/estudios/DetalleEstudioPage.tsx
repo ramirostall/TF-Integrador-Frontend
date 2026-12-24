@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
-    actualizarArchivoEstudio,
+    actualizarEstudio,
+    eliminarEstudio,
     obtenerEstudioPorId,
     obtenerUrlArchivo,
 } from '../../services/estudioService'
@@ -23,12 +24,25 @@ export function DetalleEstudioPage() {
     const [cargando, setCargando] = useState(true)
     const [guardando, setGuardando] = useState(false)
     const [abriendo, setAbriendo] = useState(false)
+    const [editando, setEditando] = useState(false)
+    const [tipoEdit, setTipoEdit] = useState('')
+    const [fechaEdit, setFechaEdit] = useState('')
+    const [descripcionEdit, setDescripcionEdit] = useState('')
+    const [guardandoEdicion, setGuardandoEdicion] = useState(false)
+    const [eliminando, setEliminando] = useState(false)
+
+    const usuario = window.localStorage.getItem('usuario')
+    const rol = usuario ? (JSON.parse(usuario) as { rol: string }).rol : null
+    const puedeEditar = rol === 'ADMIN' || rol === 'PACIENTE'
 
     useEffect(() => {
         async function cargarEstudio() {
             try {
                 const datos = await obtenerEstudioPorId(estudioId)
                 setEstudio(datos)
+                setTipoEdit(datos.tipo)
+                setFechaEdit(datos.fecha)
+                setDescripcionEdit(datos.descripcion)
             } catch (error) {
                 setError(
                     obtenerMensajeError(error, 'No se pudo cargar el estudio.'),
@@ -101,6 +115,10 @@ export function DetalleEstudioPage() {
         setGuardando(true)
 
         try {
+            // El servicio actualizarArchivoEstudio ya no existe más; se usa el endpoint de archivo.
+            // Mantenemos la lógica original importando desde el servicio correspondiente.
+            const { actualizarArchivoEstudio } =
+                await import('../../services/estudioService')
             const actualizado = await actualizarArchivoEstudio(
                 estudio.id,
                 archivo,
@@ -115,6 +133,88 @@ export function DetalleEstudioPage() {
             )
         } finally {
             setGuardando(false)
+        }
+    }
+
+    function handleEditarClick() {
+        setEditando(true)
+        setError('')
+        setMensaje('')
+        setTipoEdit(estudio?.tipo ?? '')
+        setFechaEdit(estudio?.fecha ?? '')
+        setDescripcionEdit(estudio?.descripcion ?? '')
+    }
+
+    function cancelarEdicion() {
+        setEditando(false)
+        setError('')
+        setMensaje('')
+    }
+
+    async function handleGuardarEdicion(
+        event: React.FormEvent<HTMLFormElement>,
+    ) {
+        event.preventDefault()
+
+        if (!estudio) return
+
+        setError('')
+        setMensaje('')
+
+        const datos: Record<string, string> = {}
+        if (tipoEdit.trim() !== estudio.tipo) {
+            datos.tipo = tipoEdit.trim()
+        }
+        if (fechaEdit !== estudio.fecha) {
+            datos.fecha = fechaEdit
+        }
+        if (descripcionEdit.trim() !== estudio.descripcion) {
+            datos.descripcion = descripcionEdit.trim()
+        }
+
+        if (Object.keys(datos).length === 0) {
+            setMensaje('No hay cambios para guardar.')
+            return
+        }
+
+        setGuardandoEdicion(true)
+
+        try {
+            const actualizado = await actualizarEstudio(estudio.id, datos)
+            setEstudio(actualizado)
+            setEditando(false)
+            setMensaje('Estudio actualizado correctamente.')
+        } catch (error) {
+            setError(
+                obtenerMensajeError(error, 'No se pudo actualizar el estudio.'),
+            )
+        } finally {
+            setGuardandoEdicion(false)
+        }
+    }
+
+    async function handleEliminarEstudio() {
+        if (
+            !window.confirm(
+                '¿Estás seguro de eliminar este estudio? Esta acción no se puede deshacer.',
+            )
+        )
+            return
+
+        if (!estudio) return
+
+        setEliminando(true)
+        setError('')
+
+        try {
+            await eliminarEstudio(estudio.id)
+            setMensaje('Estudio eliminado correctamente.')
+        } catch (error) {
+            setError(
+                obtenerMensajeError(error, 'No se pudo eliminar el estudio.'),
+            )
+        } finally {
+            setEliminando(false)
         }
     }
 
@@ -137,23 +237,109 @@ export function DetalleEstudioPage() {
         <main>
             <h1>Estudio {estudio.id}</h1>
 
-            <dl className="datos-estudio">
-                <dt>Paciente</dt>
-                <dd>
-                    {estudio.paciente
-                        ? `${estudio.paciente.apellido}, ${estudio.paciente.nombre} (DNI ${estudio.paciente.dni})`
-                        : `#${estudio.pacienteId}`}
-                </dd>
+            {error && (
+                <p role="alert" className="mensaje-error">
+                    {error}
+                </p>
+            )}
 
-                <dt>Tipo</dt>
-                <dd>{estudio.tipo}</dd>
+            {mensaje && <p className="mensaje-exito">{mensaje}</p>}
 
-                <dt>Fecha</dt>
-                <dd>{estudio.fecha}</dd>
+            {puedeEditar && (
+                <p>
+                    <button
+                        type="button"
+                        onClick={handleEditarClick}
+                        disabled={guardandoEdicion || editando}
+                    >
+                        {editando ? 'Editando...' : 'Editar estudio'}
+                    </button>{' '}
+                    <button
+                        type="button"
+                        onClick={handleEliminarEstudio}
+                        disabled={eliminando}
+                    >
+                        {eliminando ? 'Eliminando...' : 'Eliminar estudio'}
+                    </button>
+                </p>
+            )}
 
-                <dt>Descripción</dt>
-                <dd>{estudio.descripcion}</dd>
-            </dl>
+            {editando ? (
+                <form onSubmit={handleGuardarEdicion}>
+                    <label>
+                        Tipo
+                        <input
+                            value={tipoEdit}
+                            onChange={(event) =>
+                                setTipoEdit(event.target.value)
+                            }
+                            maxLength={100}
+                            required
+                            disabled={guardandoEdicion}
+                        />
+                    </label>
+                    <label>
+                        Fecha
+                        <input
+                            type="date"
+                            value={fechaEdit}
+                            onChange={(event) =>
+                                setFechaEdit(event.target.value)
+                            }
+                            max={new Date().toISOString().slice(0, 10)}
+                            required
+                            disabled={guardandoEdicion}
+                        />
+                    </label>
+                    <label>
+                        Descripción
+                        <textarea
+                            value={descripcionEdit}
+                            onChange={(event) =>
+                                setDescripcionEdit(event.target.value)
+                            }
+                            rows={4}
+                            required
+                            disabled={guardandoEdicion}
+                        />
+                    </label>
+
+                    {error && (
+                        <p role="alert" className="mensaje-error">
+                            {error}
+                        </p>
+                    )}
+
+                    <button type="submit" disabled={guardandoEdicion}>
+                        {guardandoEdicion ? 'Guardando...' : 'Guardar cambios'}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={cancelarEdicion}
+                        disabled={guardandoEdicion}
+                    >
+                        Cancelar
+                    </button>
+                </form>
+            ) : (
+                <dl className="datos-estudio">
+                    <dt>Paciente</dt>
+                    <dd>
+                        {estudio.paciente
+                            ? `${estudio.paciente.apellido}, ${estudio.paciente.nombre} (DNI ${estudio.paciente.dni})`
+                            : `#${estudio.pacienteId}`}
+                    </dd>
+
+                    <dt>Tipo</dt>
+                    <dd>{estudio.tipo}</dd>
+
+                    <dt>Fecha</dt>
+                    <dd>{estudio.fecha}</dd>
+
+                    <dt>Descripción</dt>
+                    <dd>{estudio.descripcion}</dd>
+                </dl>
+            )}
 
             <section className="seccion-estudio">
                 <h2>Archivo</h2>
@@ -185,14 +371,6 @@ export function DetalleEstudioPage() {
                             onChange={handleArchivoChange}
                         />
                     </label>
-
-                    {error && (
-                        <p role="alert" className="mensaje-error">
-                            {error}
-                        </p>
-                    )}
-
-                    {mensaje && <p className="mensaje-exito">{mensaje}</p>}
 
                     <button type="submit" disabled={guardando || !archivo}>
                         {guardando ? 'Subiendo...' : 'Reemplazar archivo'}

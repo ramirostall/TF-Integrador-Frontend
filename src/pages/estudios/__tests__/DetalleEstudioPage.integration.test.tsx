@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DetalleEstudioPage } from '../DetalleEstudioPage'
 import { iniciarSesionComo } from '../../../test/sesion'
+import { estudiosFixture } from '../../../test/mocks/fixtures'
 import { server } from '../../../test/mocks/server'
 
 function renderPage(id = '1') {
@@ -12,6 +13,7 @@ function renderPage(id = '1') {
         <MemoryRouter initialEntries={[`/estudios/${id}`]}>
             <Routes>
                 <Route path="/estudios/:id" element={<DetalleEstudioPage />} />
+                <Route path="/estudios" element={<div>Listado estudios</div>} />
             </Routes>
         </MemoryRouter>,
     )
@@ -326,6 +328,109 @@ describe('DetalleEstudioPage', () => {
 
             expect(confirmSpy).toHaveBeenCalled()
             expect(eliminado).toBe(true)
+            expect(
+                await screen.findByText('Listado estudios'),
+            ).toBeInTheDocument()
+        })
+    })
+    describe('consistencia de los datos al editar', () => {
+        /** API con estado; el PUT responde sin includes, como el backend. */
+        function simularApi() {
+            const estado = { ...estudiosFixture[1] }
+            server.use(
+                http.get('*/estudios/:id', () => HttpResponse.json(estado)),
+                http.put('*/estudios/:id', async ({ request }) => {
+                    Object.assign(estado, await request.json())
+                    return HttpResponse.json({
+                        ...estado,
+                        paciente: undefined,
+                        autorizaciones: undefined,
+                    })
+                }),
+            )
+        }
+
+        async function editarTipo(
+            user: ReturnType<typeof userEvent.setup>,
+            tipo: string,
+        ) {
+            await user.click(
+                screen.getByRole('button', { name: 'Editar estudio' }),
+            )
+            await user.clear(screen.getByLabelText('Tipo'))
+            await user.type(screen.getByLabelText('Tipo'), tipo)
+            await user.click(
+                screen.getByRole('button', { name: 'Guardar cambios' }),
+            )
+        }
+
+        beforeEach(() => {
+            iniciarSesionComo('PACIENTE')
+        })
+
+        it('conserva el paciente y las autorizaciones después de guardar', async () => {
+            simularApi()
+            const user = userEvent.setup()
+            renderPage('2')
+            await screen.findByText('Estudio 2')
+
+            await editarTipo(user, 'Tomografía')
+
+            expect(await screen.findByText('Tomografía')).toBeInTheDocument()
+            expect(screen.getByText('Lopez, Ana')).toBeInTheDocument()
+            expect(screen.getByText(/\(DNI /)).toBeInTheDocument()
+        })
+
+        it('no pisa la edición guardada mientras se subía un archivo', async () => {
+            simularApi()
+            let terminarSubida = () => {}
+            const subida = new Promise<void>((resolve) => {
+                terminarSubida = resolve
+            })
+            server.use(
+                http.put('*/estudios/:id/archivo', async () => {
+                    await subida
+                    return HttpResponse.json({ archivoURL: 'nuevo.pdf' })
+                }),
+            )
+            const user = userEvent.setup()
+            renderPage('2')
+            await screen.findByText('Estudio 2')
+
+            await user.upload(
+                screen.getByLabelText('Reemplazar archivo'),
+                archivoPDF,
+            )
+            await user.click(
+                screen.getByRole('button', { name: 'Reemplazar archivo' }),
+            )
+            await editarTipo(user, 'Tomografía')
+            await screen.findByText('Tomografía')
+
+            terminarSubida()
+
+            await screen.findByText('Archivo actualizado correctamente.')
+            expect(screen.getByText('Tomografía')).toBeInTheDocument()
+        })
+
+        it('muestra una sola vez el error al guardar', async () => {
+            simularApi()
+            server.use(
+                http.put('*/estudios/:id', () =>
+                    HttpResponse.json(
+                        { mensaje: 'Datos inválidos' },
+                        { status: 400 },
+                    ),
+                ),
+            )
+            const user = userEvent.setup()
+            renderPage('2')
+            await screen.findByText('Estudio 2')
+
+            await editarTipo(user, 'Tomografía')
+
+            expect(await screen.findAllByRole('alert')).toHaveLength(1)
+            expect(screen.getByLabelText('Tipo')).toHaveValue('Tomografía')
         })
     })
 })

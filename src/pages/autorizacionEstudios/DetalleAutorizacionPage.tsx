@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { obtenerUsuarioGuardado } from '../../services/authService'
 import {
     actualizarAutorizacion,
@@ -8,7 +8,13 @@ import {
     verificarVigencia,
     revocarAutorizacion,
 } from '../../services/autorizacionEstudioService'
-import type { AutorizacionEstudio } from '../../types/estudio'
+import { listarProfesionales } from '../../services/profesionalService'
+import type { ProfesionalOpcion } from '../../services/profesionalService'
+import type {
+    ActualizarAutorizacionEstudio,
+    AutorizacionEstudio,
+    EstadoAutorizacion,
+} from '../../types/estudio'
 import { obtenerMensajeError } from '../../utils/errores'
 
 export function DetalleAutorizacionPage() {
@@ -31,10 +37,15 @@ export function DetalleAutorizacionPage() {
     const [editando, setEditando] = useState(false)
     const [fechaAutorizacionEdit, setFechaAutorizacionEdit] = useState('')
     const [fechaVencimientoEdit, setFechaVencimientoEdit] = useState('')
-    const [estadoEdit, setEstadoEdit] = useState('')
+    const [estadoEdit, setEstadoEdit] =
+        useState<EstadoAutorizacion>('DISPONIBLE')
     const [profesionalIdEdit, setProfesionalIdEdit] = useState('')
+    const [profesionales, setProfesionales] = useState<ProfesionalOpcion[]>([])
     const [guardandoEdicion, setGuardandoEdicion] = useState(false)
     const [eliminando, setEliminando] = useState(false)
+    const [mensaje, setMensaje] = useState('')
+
+    const navigate = useNavigate()
 
     const usuario = obtenerUsuarioGuardado()
     const rol = usuario?.rol
@@ -53,10 +64,6 @@ export function DetalleAutorizacionPage() {
                 ])
                 setAutorizacion(a)
                 setVigencia(v)
-                setFechaAutorizacionEdit(a.fechaAutorizacion)
-                setFechaVencimientoEdit(a.fechaVencimiento)
-                setEstadoEdit(a.estado)
-                setProfesionalIdEdit(String(a.profesionalId))
             } catch (err) {
                 setError(
                     obtenerMensajeError(
@@ -72,14 +79,50 @@ export function DetalleAutorizacionPage() {
         cargar()
     }, [autorizacionId])
 
+    async function abrirEdicion() {
+        if (!autorizacion) return
+
+        // Se parte siempre de los datos actuales: si se revocó recién, el
+        // formulario no debe conservar el estado anterior.
+        setFechaAutorizacionEdit(autorizacion.fechaAutorizacion)
+        setFechaVencimientoEdit(autorizacion.fechaVencimiento)
+        setEstadoEdit(autorizacion.estado)
+        setProfesionalIdEdit(String(autorizacion.profesionalId))
+        setError('')
+        setMensaje('')
+        setEditando(true)
+
+        try {
+            setProfesionales(await listarProfesionales())
+        } catch (err) {
+            setError(
+                obtenerMensajeError(
+                    err,
+                    'No se pudieron cargar los profesionales.',
+                ),
+            )
+        }
+    }
+
     function cancelarEdicion() {
         setEditando(false)
         setError('')
-        if (autorizacion) {
-            setFechaAutorizacionEdit(autorizacion.fechaAutorizacion)
-            setFechaVencimientoEdit(autorizacion.fechaVencimiento)
-            setEstadoEdit(autorizacion.estado)
-            setProfesionalIdEdit(String(autorizacion.profesionalId))
+        setMensaje('')
+    }
+
+    /** El PUT no devuelve el estudio, el profesional ni la vigencia. */
+    async function recargar(id: number) {
+        try {
+            const [a, v] = await Promise.all([
+                obtenerAutorizacionPorId(id),
+                verificarVigencia(id),
+            ])
+            setAutorizacion(a)
+            setVigencia(v)
+        } catch {
+            setError(
+                'Los cambios se guardaron, pero no se pudieron mostrar. Recargá la página.',
+            )
         }
     }
 
@@ -91,9 +134,9 @@ export function DetalleAutorizacionPage() {
         if (!autorizacion) return
 
         setError('')
-        setMensajeInterno('')
+        setMensaje('')
 
-        const datos: Record<string, string | number> = {}
+        const datos: ActualizarAutorizacionEstudio = {}
         if (fechaAutorizacionEdit !== autorizacion.fechaAutorizacion) {
             datos.fechaAutorizacion = fechaAutorizacionEdit
         }
@@ -103,29 +146,22 @@ export function DetalleAutorizacionPage() {
         if (estadoEdit !== autorizacion.estado) {
             datos.estado = estadoEdit
         }
-        const profesionalIdNum = Number(profesionalIdEdit)
-        if (
-            !Number.isNaN(profesionalIdNum) &&
-            profesionalIdNum !== autorizacion.profesionalId
-        ) {
-            datos.profesionalId = profesionalIdNum
+        if (Number(profesionalIdEdit) !== autorizacion.profesionalId) {
+            datos.profesionalId = Number(profesionalIdEdit)
         }
 
         if (Object.keys(datos).length === 0) {
-            setMensajeInterno('No hay cambios para guardar.')
+            setMensaje('No hay cambios para guardar.')
             return
         }
 
         setGuardandoEdicion(true)
 
         try {
-            const actualizada = await actualizarAutorizacion(
-                autorizacion.id,
-                datos as never,
-            )
-            setAutorizacion(actualizada)
+            await actualizarAutorizacion(autorizacion.id, datos)
             setEditando(false)
-            setMensajeInterno('Autorización actualizada correctamente.')
+            setMensaje('Autorización actualizada correctamente.')
+            await recargar(autorizacion.id)
         } catch (err) {
             setError(
                 obtenerMensajeError(
@@ -150,10 +186,11 @@ export function DetalleAutorizacionPage() {
 
         setEliminando(true)
         setError('')
+        setMensaje('')
 
         try {
             await eliminarAutorizacion(autorizacion.id)
-            setMensajeInterno('Autorización eliminada correctamente.')
+            navigate('/autorizaciones')
         } catch (err) {
             setError(
                 obtenerMensajeError(
@@ -166,12 +203,12 @@ export function DetalleAutorizacionPage() {
         }
     }
 
-    const [mensajeInterno, setMensajeInterno] = useState('')
-
     const manejarRevocar = async () => {
         if (!window.confirm('¿Estás seguro de revocar esta autorización?'))
             return
         setRevocando(true)
+        setError('')
+        setMensaje('')
         try {
             await revocarAutorizacion(autorizacionId)
             setAutorizacion((prev) =>
@@ -188,7 +225,7 @@ export function DetalleAutorizacionPage() {
     }
 
     if (cargando) return <p>Cargando autorización...</p>
-    if (error || !autorizacion) {
+    if (!autorizacion) {
         return (
             <main>
                 {error && (
@@ -203,6 +240,19 @@ export function DetalleAutorizacionPage() {
         )
     }
 
+    // El profesional actual siempre figura, aunque la lista no haya cargado.
+    const profesionalActual = autorizacion.profesional ?? {
+        id: autorizacion.profesionalId,
+        nombre: '',
+        apellido: `#${autorizacion.profesionalId}`,
+        especialidad: '',
+    }
+    const opcionesProfesional = profesionales.some(
+        (profesional) => profesional.id === profesionalActual.id,
+    )
+        ? profesionales
+        : [profesionalActual, ...profesionales]
+
     return (
         <main>
             <h1>Autorización #{autorizacion.id}</h1>
@@ -211,8 +261,8 @@ export function DetalleAutorizacionPage() {
                 <p>
                     <button
                         type="button"
-                        onClick={() => setEditando(true)}
-                        disabled={guardandoEdicion || editando}
+                        onClick={abrirEdicion}
+                        disabled={editando || revocando}
                     >
                         {editando ? 'Editando...' : 'Editar autorización'}
                     </button>{' '}
@@ -232,9 +282,7 @@ export function DetalleAutorizacionPage() {
                 </p>
             )}
 
-            {mensajeInterno && (
-                <p className="mensaje-exito">{mensajeInterno}</p>
-            )}
+            {mensaje && <p className="mensaje-exito">{mensaje}</p>}
 
             {editando ? (
                 <form onSubmit={handleGuardarEdicion}>
@@ -272,31 +320,38 @@ export function DetalleAutorizacionPage() {
                             required
                             disabled={guardandoEdicion}
                             value={estadoEdit}
-                            onChange={(e) => setEstadoEdit(e.target.value)}
+                            onChange={(e) =>
+                                setEstadoEdit(
+                                    e.target.value as EstadoAutorizacion,
+                                )
+                            }
                         >
                             <option value="DISPONIBLE">DISPONIBLE</option>
                             <option value="VENCIDO">VENCIDO</option>
                         </select>
                     </label>
                     <label>
-                        Profesional ID
-                        <input
+                        Profesional
+                        <select
                             id="profesionalId"
-                            type="number"
                             required
                             disabled={guardandoEdicion}
                             value={profesionalIdEdit}
                             onChange={(e) =>
                                 setProfesionalIdEdit(e.target.value)
                             }
-                        />
+                        >
+                            {opcionesProfesional.map((profesional) => (
+                                <option
+                                    key={profesional.id}
+                                    value={profesional.id}
+                                >
+                                    {profesional.apellido}, {profesional.nombre}{' '}
+                                    - {profesional.especialidad}
+                                </option>
+                            ))}
+                        </select>
                     </label>
-
-                    {error && (
-                        <p role="alert" className="mensaje-error">
-                            {error}
-                        </p>
-                    )}
 
                     <button type="submit" disabled={guardandoEdicion}>
                         {guardandoEdicion ? 'Guardando...' : 'Guardar cambios'}
@@ -439,23 +494,27 @@ export function DetalleAutorizacionPage() {
                 >
                     Volver al listado
                 </Link>
-                {puedeRevocar && autorizacion.estado === 'DISPONIBLE' && (
-                    <button
-                        type="button"
-                        onClick={manejarRevocar}
-                        disabled={revocando}
-                        style={{
-                            background: '#c00',
-                            color: '#fff',
-                            border: 'none',
-                            padding: '8px 12px',
-                            borderRadius: '4px',
-                            cursor: revocando ? 'default' : 'pointer',
-                        }}
-                    >
-                        {revocando ? 'Revocando...' : 'Revocar autorización'}
-                    </button>
-                )}
+                {puedeRevocar &&
+                    !editando &&
+                    autorizacion.estado === 'DISPONIBLE' && (
+                        <button
+                            type="button"
+                            onClick={manejarRevocar}
+                            disabled={revocando}
+                            style={{
+                                background: '#c00',
+                                color: '#fff',
+                                border: 'none',
+                                padding: '8px 12px',
+                                borderRadius: '4px',
+                                cursor: revocando ? 'default' : 'pointer',
+                            }}
+                        >
+                            {revocando
+                                ? 'Revocando...'
+                                : 'Revocar autorización'}
+                        </button>
+                    )}
             </div>
         </main>
     )

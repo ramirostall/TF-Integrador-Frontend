@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { obtenerUsuarioGuardado } from '../../services/authService'
 import {
+    actualizarArchivoEstudio,
     actualizarEstudio,
     eliminarEstudio,
     obtenerEstudioPorId,
     obtenerUrlArchivo,
 } from '../../services/estudioService'
-import type { Estudio } from '../../types/estudio'
+import type { ActualizarEstudio, Estudio } from '../../types/estudio'
 import {
     ACEPTAR_ARCHIVO_ESTUDIO,
     validarArchivoEstudio,
@@ -31,8 +33,9 @@ export function DetalleEstudioPage() {
     const [guardandoEdicion, setGuardandoEdicion] = useState(false)
     const [eliminando, setEliminando] = useState(false)
 
-    const usuario = window.localStorage.getItem('usuario')
-    const rol = usuario ? (JSON.parse(usuario) as { rol: string }).rol : null
+    const navigate = useNavigate()
+
+    const rol = obtenerUsuarioGuardado()?.rol
     const puedeEditar = rol === 'ADMIN' || rol === 'PACIENTE'
 
     useEffect(() => {
@@ -40,9 +43,6 @@ export function DetalleEstudioPage() {
             try {
                 const datos = await obtenerEstudioPorId(estudioId)
                 setEstudio(datos)
-                setTipoEdit(datos.tipo)
-                setFechaEdit(datos.fecha)
-                setDescripcionEdit(datos.descripcion)
             } catch (error) {
                 setError(
                     obtenerMensajeError(error, 'No se pudo cargar el estudio.'),
@@ -115,16 +115,17 @@ export function DetalleEstudioPage() {
         setGuardando(true)
 
         try {
-            // El servicio actualizarArchivoEstudio ya no existe más; se usa el endpoint de archivo.
-            // Mantenemos la lógica original importando desde el servicio correspondiente.
-            const { actualizarArchivoEstudio } =
-                await import('../../services/estudioService')
             const actualizado = await actualizarArchivoEstudio(
                 estudio.id,
                 archivo,
             )
 
-            setEstudio({ ...estudio, archivoURL: actualizado.archivoURL })
+            // Forma funcional: el estudio pudo editarse durante la subida.
+            setEstudio((previo) =>
+                previo
+                    ? { ...previo, archivoURL: actualizado.archivoURL }
+                    : previo,
+            )
             setArchivo(null)
             setMensaje('Archivo actualizado correctamente.')
         } catch (error) {
@@ -151,6 +152,17 @@ export function DetalleEstudioPage() {
         setMensaje('')
     }
 
+    /** El PUT no devuelve el paciente ni las autorizaciones. */
+    async function recargar(id: number) {
+        try {
+            setEstudio(await obtenerEstudioPorId(id))
+        } catch {
+            setError(
+                'Los cambios se guardaron, pero no se pudieron mostrar. Recargá la página.',
+            )
+        }
+    }
+
     async function handleGuardarEdicion(
         event: React.FormEvent<HTMLFormElement>,
     ) {
@@ -161,7 +173,7 @@ export function DetalleEstudioPage() {
         setError('')
         setMensaje('')
 
-        const datos: Record<string, string> = {}
+        const datos: ActualizarEstudio = {}
         if (tipoEdit.trim() !== estudio.tipo) {
             datos.tipo = tipoEdit.trim()
         }
@@ -180,10 +192,10 @@ export function DetalleEstudioPage() {
         setGuardandoEdicion(true)
 
         try {
-            const actualizado = await actualizarEstudio(estudio.id, datos)
-            setEstudio(actualizado)
+            await actualizarEstudio(estudio.id, datos)
             setEditando(false)
             setMensaje('Estudio actualizado correctamente.')
+            await recargar(estudio.id)
         } catch (error) {
             setError(
                 obtenerMensajeError(error, 'No se pudo actualizar el estudio.'),
@@ -196,7 +208,7 @@ export function DetalleEstudioPage() {
     async function handleEliminarEstudio() {
         if (
             !window.confirm(
-                '¿Estás seguro de eliminar este estudio? Esta acción no se puede deshacer.',
+                '¿Estás seguro de eliminar este estudio? También se eliminan sus autorizaciones y su archivo. Esta acción no se puede deshacer.',
             )
         )
             return
@@ -205,10 +217,11 @@ export function DetalleEstudioPage() {
 
         setEliminando(true)
         setError('')
+        setMensaje('')
 
         try {
             await eliminarEstudio(estudio.id)
-            setMensaje('Estudio eliminado correctamente.')
+            navigate('/estudios')
         } catch (error) {
             setError(
                 obtenerMensajeError(error, 'No se pudo eliminar el estudio.'),
@@ -303,12 +316,6 @@ export function DetalleEstudioPage() {
                             disabled={guardandoEdicion}
                         />
                     </label>
-
-                    {error && (
-                        <p role="alert" className="mensaje-error">
-                            {error}
-                        </p>
-                    )}
 
                     <button type="submit" disabled={guardandoEdicion}>
                         {guardandoEdicion ? 'Guardando...' : 'Guardar cambios'}

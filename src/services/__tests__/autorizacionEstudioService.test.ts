@@ -2,13 +2,16 @@ import type { AxiosResponse } from 'axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../api'
 import {
+    actualizarAutorizacion,
     crearAutorizacion,
+    eliminarAutorizacion,
     listarAutorizaciones,
     obtenerAutorizacionPorId,
     revocarAutorizacion,
     verificarVigencia,
 } from '../autorizacionEstudioService'
 import type {
+    ActualizarAutorizacionEstudio,
     AutorizacionEstudio,
     CrearAutorizacionEstudio,
     VigenciaAutorizacion,
@@ -170,6 +173,67 @@ describe('autorizacionEstudioService', () => {
             mockedApi.patch.mockRejectedValue(new Error('Error al revocar'))
             await expect(revocarAutorizacion(1)).rejects.toThrow(
                 'Error al revocar',
+            )
+        })
+    })
+
+    describe('actualizarAutorizacion', () => {
+        const datos: ActualizarAutorizacionEstudio = {
+            fechaAutorizacion: '2026-04-01',
+            fechaVencimiento: '2026-10-01',
+            estado: 'DISPONIBLE',
+            profesionalId: 2,
+        }
+
+        it('hace PUT /autorizacionestudios/:id con los campos enviados y devuelve la autorización actualizada', async () => {
+            const actualizada = { ...autorizacionBase, ...datos }
+            mockedApi.put.mockResolvedValue(response(actualizada))
+
+            const resultado = await actualizarAutorizacion(1, datos)
+
+            expect(resultado).toEqual(actualizada)
+            expect(mockedApi.put).toHaveBeenCalledWith(
+                '/autorizacionestudios/1',
+                datos,
+            )
+        })
+
+        it('envía solo los campos definidos', async () => {
+            const actualizada = { ...autorizacionBase, estado: 'VENCIDO' }
+            mockedApi.put.mockResolvedValue(response(actualizada))
+
+            await actualizarAutorizacion(1, { estado: 'VENCIDO' })
+
+            expect(mockedApi.put).toHaveBeenCalledWith(
+                '/autorizacionestudios/1',
+                {
+                    estado: 'VENCIDO',
+                },
+            )
+        })
+
+        it('propaga el error si falla la actualización', async () => {
+            mockedApi.put.mockRejectedValue(new Error('Error al actualizar'))
+            await expect(actualizarAutorizacion(1, datos)).rejects.toThrow(
+                'Error al actualizar',
+            )
+        })
+    })
+
+    describe('eliminarAutorizacion', () => {
+        it('hace DELETE /autorizacionestudios/:id', async () => {
+            mockedApi.delete.mockResolvedValue(response(null))
+
+            await expect(eliminarAutorizacion(1)).resolves.toBeUndefined()
+            expect(mockedApi.delete).toHaveBeenCalledWith(
+                '/autorizacionestudios/1',
+            )
+        })
+
+        it('propaga el error si falla la eliminación', async () => {
+            mockedApi.delete.mockRejectedValue(new Error('Error al eliminar'))
+            await expect(eliminarAutorizacion(1)).rejects.toThrow(
+                'Error al eliminar',
             )
         })
     })

@@ -1,5 +1,10 @@
 import { api } from './api'
-import type { CrearEstudio, Estudio, RespuestaArchivo } from '../types/estudio'
+import type {
+    ActualizarEstudio,
+    CrearEstudio,
+    Estudio,
+    RespuestaArchivo,
+} from '../types/estudio'
 
 export async function listarEstudios(busqueda?: string): Promise<Estudio[]> {
     const respuesta = await api.get<Estudio[]>('/estudios', {
@@ -60,4 +65,16 @@ export async function actualizarArchivoEstudio(
 export async function obtenerUrlArchivo(id: number): Promise<RespuestaArchivo> {
     const respuesta = await api.get<RespuestaArchivo>(`/estudios/${id}/archivo`)
     return respuesta.data
+}
+
+export async function actualizarEstudio(
+    id: number,
+    datos: ActualizarEstudio,
+): Promise<Estudio> {
+    const respuesta = await api.put<Estudio>(`/estudios/${id}`, datos)
+    return respuesta.data
+}
+
+export async function eliminarEstudio(id: number): Promise<void> {
+    await api.delete(`/estudios/${id}`)
 }

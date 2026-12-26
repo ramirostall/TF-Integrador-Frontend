@@ -3,13 +3,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../api'
 import {
     actualizarArchivoEstudio,
+    actualizarEstudio,
     crearEstudio,
+    eliminarEstudio,
     listarEstudios,
     listarEstudiosPaciente,
     obtenerEstudioPorId,
     obtenerUrlArchivo,
 } from '../estudioService'
 import type {
+    ActualizarEstudio,
     CrearEstudio,
     Estudio,
     RespuestaArchivo,
@@ -220,6 +223,58 @@ describe('estudioService', () => {
         it('propaga el error si falla la obtención de la URL', async () => {
             mockedApi.get.mockRejectedValue(new Error('Sin archivo'))
             await expect(obtenerUrlArchivo(1)).rejects.toThrow('Sin archivo')
+        })
+    })
+
+    describe('actualizarEstudio', () => {
+        const datos: ActualizarEstudio = {
+            tipo: 'Tomografía',
+            fecha: '2026-05-20',
+            descripcion: 'Control de seguimiento',
+        }
+
+        it('hace PUT /estudios/:id con los campos enviados y devuelve el estudio actualizado', async () => {
+            const actualizado = { ...estudioBase, ...datos }
+            mockedApi.put.mockResolvedValue(response(actualizado))
+
+            const resultado = await actualizarEstudio(1, datos)
+
+            expect(resultado).toEqual(actualizado)
+            expect(mockedApi.put).toHaveBeenCalledWith('/estudios/1', datos)
+        })
+
+        it('envía solo los campos definidos', async () => {
+            const actualizado = { ...estudioBase, tipo: 'Ecografía' }
+            mockedApi.put.mockResolvedValue(response(actualizado))
+
+            await actualizarEstudio(1, { tipo: 'Ecografía' })
+
+            expect(mockedApi.put).toHaveBeenCalledWith('/estudios/1', {
+                tipo: 'Ecografía',
+            })
+        })
+
+        it('propaga el error si falla la actualización', async () => {
+            mockedApi.put.mockRejectedValue(new Error('Error al actualizar'))
+            await expect(actualizarEstudio(1, datos)).rejects.toThrow(
+                'Error al actualizar',
+            )
+        })
+    })
+
+    describe('eliminarEstudio', () => {
+        it('hace DELETE /estudios/:id', async () => {
+            mockedApi.delete.mockResolvedValue(response(null))
+
+            await expect(eliminarEstudio(1)).resolves.toBeUndefined()
+            expect(mockedApi.delete).toHaveBeenCalledWith('/estudios/1')
+        })
+
+        it('propaga el error si falla la eliminación', async () => {
+            mockedApi.delete.mockRejectedValue(new Error('Error al eliminar'))
+            await expect(eliminarEstudio(1)).rejects.toThrow(
+                'Error al eliminar',
+            )
         })
     })
 })

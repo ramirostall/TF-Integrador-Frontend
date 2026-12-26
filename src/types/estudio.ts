@@ -59,6 +59,19 @@ export interface CrearAutorizacionEstudio {
     fechaVencimiento: string
 }
 
+export interface ActualizarEstudio {
+    tipo?: string
+    fecha?: string
+    descripcion?: string
+}
+
+export interface ActualizarAutorizacionEstudio {
+    fechaAutorizacion?: string
+    fechaVencimiento?: string
+    estado?: EstadoAutorizacion
+    profesionalId?: number
+}
+
 export interface VigenciaAutorizacion {
     id: number
     estaVigente: boolean
